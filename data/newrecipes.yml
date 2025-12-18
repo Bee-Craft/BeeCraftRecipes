@@ -1,0 +1,921 @@
+recipes:
+  wheatbeer:
+    name: Вонючее пшеничное пиво/Пшеничное пиво/&6Отменное пшеничное пиво
+    ingredients:
+    - Wheat/3
+    cookingtime: 8
+    distillruns: 0
+    wood: 1
+    age: 2
+    color: ffb84d
+    difficulty: 1
+    alcohol: 5
+    lore:
+    - +++ &8Освежающее
+
+  beer:
+    name: Кислое пиво/Пиво/&6Хмельное пиво
+    ingredients:
+    - Wheat/6
+    cookingtime: 8
+    distillruns: 0
+    wood: 0
+    age: 3
+    color: ffd333
+    difficulty: 1
+    alcohol: 6
+    lore:
+    - +++ &8Чистый вкус
+
+  darkbeer:
+    name: Горькое тёмное/Тёмное пиво/&6Бархатное тёмное
+    ingredients:
+    - Wheat/6
+    cookingtime: 8
+    distillruns: 0
+    wood: 6
+    age: 8
+    color: '650013'
+    difficulty: 2
+    alcohol: 7
+    lore:
+    - +++ &8Жжёный привкус
+
+  wine:
+    name: Скисшее вино/Красное вино/&4Изысканное вино
+    ingredients:
+    - Sweet_Berries/5
+    cookingtime: 5
+    distillruns: 0
+    wood: 0
+    age: 20
+    color: RED
+    difficulty: 4
+    alcohol: 8
+    lore:
+    - + &8Вяжет рот
+    - + &8Отдаёт пробкой
+    - ++ &8Мягкое
+    - +++ &8Насыщенное
+
+  mead:
+    name: Странная медовуха/Медовуха/&6Золотая медовуха
+    ingredients:
+    - Sugar_Cane/6
+    cookingtime: 3
+    distillruns: 0
+    wood: 2
+    age: 4
+    color: ORANGE
+    difficulty: 2
+    alcohol: 9
+    lore:
+    - +++ Золотистый блеск
+
+  ap_mead:
+    name: Яблочная брага/Яблочная медовуха/&6Сладкая яблочная медовуха
+    ingredients:
+    - Sugar_Cane/6
+    - Apple/2
+    cookingtime: 4
+    distillruns: 0
+    wood: 2
+    age: 4
+    color: ORANGE
+    difficulty: 4
+    alcohol: 11
+    lore:
+    - Есть тут яблоки?
+    - Освежающий вкус яблока
+    - Сладчайшие нотки яблок
+    effects:
+    - WATER_BREATHING/1-2/150
+
+  cidre:
+    name: Кислый сидр/Яблочный сидр/&6Игристый сидр
+    ingredients:
+    - Apple/14
+    cookingtime: 7
+    distillruns: 0
+    wood: 0
+    age: 3
+    color: f86820
+    difficulty: 4
+    alcohol: 7
+
+  apple_liquor:
+    name: Кислый ликёр/Яблочный ликёр/&cИдеальный яблочный ликёр
+    ingredients:
+    - Apple/12
+    cookingtime: 16
+    distillruns: 3
+    wood: 5
+    age: 6
+    color: RED
+    difficulty: 5
+    alcohol: 14
+    lore:
+    - + Кисло как уксус
+    - +++ Хороший яблочный ликёр
+
+  whiskey:
+    name: Мутный виски/Виски/&6Скотч
+    ingredients:
+    - Wheat/10
+    cookingtime: 10
+    distillruns: 2
+    distilltime: 50
+    wood: 4
+    age: 18
+    color: ORANGE
+    difficulty: 7
+    alcohol: 26
+    lore:
+    - '&7Односолодовый'
+
+  rum:
+    name: Горький ром/Пряный ром/&6Золотой ром
+    ingredients:
+    - Sugar_Cane/18
+    cookingtime: 6
+    distillruns: 2
+    distilltime: 30
+    wood: 2
+    age: 14
+    color: GOLD
+    difficulty: 6
+    alcohol: 30
+    lore:
+    - + &8Слишком горько
+    - ++ &8Пряный вкус бочки
+    - +++ &eЗолотые специи
+    effects:
+    - FIRE_RESISTANCE/1/20-100
+    - POISON/1-0/30-0
+
+  vodka:
+    name: Сивуха/Водка/&fРусская водка
+    ingredients:
+    - Potato/10
+    cookingtime: 15
+    distillruns: 3
+    age: 0
+    color: WHITE
+    difficulty: 4
+    alcohol: 20
+    lore:
+    - + &8Почти невозможно пить
+    effects:
+    - WEAKNESS/15
+    - POISON/10
+
+  shroom_vodka:
+    name: Грибной настой/Грибная водка/&dСияющая грибная водка
+    ingredients:
+    - Potato/10
+    - Red_Mushroom/3
+    - Brown_Mushroom/3
+    cookingtime: 18
+    distillruns: 5
+    age: 0
+    color: ff9999
+    difficulty: 7
+    alcohol: 18
+    lore:
+    - +++&aСветится в темноте
+    effects:
+    - WEAKNESS/80
+    - CONFUSION/27
+    - NIGHT_VISION/50-80
+    - BLINDNESS/12-2
+    - SLOW/10-3
+
+  gin:
+    name: Бледный джин/Джин/&bЛондонский сухой джин
+    ingredients:
+    - Wheat/9
+    - Blue_orchid/6
+    - Apple/1
+    cookingtime: 6
+    distillruns: 2
+    color: 99ddff
+    difficulty: 6
+    alcohol: 20
+    lore:
+    - ++ Со вкусом
+    - ++ можжевельника
+    - +++ Идеальное послевкусие
+    - +++ можжевельника
+
+  tequila:
+    name: Мескаль/Текила/&eТекила Аньехо
+    ingredients:
+    - CACTUS/8
+    cookingtime: 15
+    distillruns: 2
+    wood: 1
+    age: 12
+    color: f5f07e
+    difficulty: 5
+    alcohol: 20
+    lore:
+    - Дух пустыни
+
+  absinthe:
+    name: Палёный абсент/Абсент/&aКрепкий абсент
+    ingredients:
+    - Short_grass/15
+    cookingtime: 3
+    distillruns: 6
+    distilltime: 80
+    color: GREEN
+    difficulty: 8
+    alcohol: 42
+    lore:
+    - +++&8Высокий градус
+    effects:
+    - POISON/15-25
+
+  gr_absinthe:
+    name: Палёный абсент/Зелёный абсент/&aЯдовито-зелёный абсент
+    ingredients:
+    - Short_grass/17
+    - Poisonous_Potato/2
+    cookingtime: 5
+    distillruns: 6
+    distilltime: 85
+    color: LIME
+    difficulty: 9
+    alcohol: 46
+    lore:
+    - '&aВыглядит ядовито'
+    effects:
+    - POISON/25-40
+    - HARM/2
+    - NIGHT_VISION/40-60
+
+  potato_soup:
+    name: Картофельный суп
+    ingredients:
+    - Potato/5
+    - Short_grass/3
+    cookingtime: 3
+    color: ORANGE
+    difficulty: 1
+    effects:
+    - HEAL/0-1
+
+  coffee:
+    name: Старый кофе/Кофе/&0Крепкий кофе
+    ingredients:
+    - Cocoa_Beans/12
+    - Milk_Bucket/2
+    cookingtime: 2
+    color: BLACK
+    difficulty: 3
+    alcohol: -6
+    lore:
+    - + &8Недельной давности
+    effects:
+    - REGENERATION/1/2-5
+    - SPEED/1/30-140
+
+  eggnog:
+    name: Яичная болтанка/Яичный ликёр/&eАдвокат
+    ingredients:
+    - Egg/5
+    - Sugar/2
+    - Milk_Bucket/1
+    cookingtime: 2
+    age: 3
+    color: ffe680
+    difficulty: 4
+    alcohol: 10
+    lore:
+    - Сделано из сырых яиц
+
+  g_vodka:
+    name: Прогорклая водка/&6Золотая водка/&6Мерцающая водка
+    ingredients:
+    - Potato/10
+    - Gold_Nugget/2
+    cookingtime: 18
+    distillruns: 3
+    age: 0
+    color: ORANGE
+    difficulty: 6
+    alcohol: 20
+    effects:
+    - WEAKNESS/28
+    - POISON/4
+
+  fire_whiskey:
+    name: Порошковый виски/Огненный виски/&cПылающий виски
+    ingredients:
+    - Wheat/10
+    - Blaze_Powder/2
+    cookingtime: 12
+    distillruns: 3
+    distilltime: 55
+    wood: 4
+    age: 18
+    color: ORANGE
+    difficulty: 7
+    alcohol: 28
+    drinkmessage: Вы чувствуете жжение во рту
+
+  hot_choc:
+    name: Горячий шоколад
+    ingredients:
+    - COOKIE/3
+    cookingtime: 2
+    color: BROWN
+    difficulty: 2
+    effects:
+    - FAST_DIGGING/40
+
+  iced_coffee:
+    name: Водянистый кофе/Холодный кофе/&0Крепкий айс-кофе
+    ingredients:
+    - COOKIE/8
+    - snowball/4
+    - milk_bucket/1
+    cookingtime: 1
+    color: BLUE
+    difficulty: 4
+    alcohol: -8
+    effects:
+    - REGENERATION/30
+    - SPEED/10
+
+  honey_ale:
+    name: Слабая медовуха/Медовый эль/&6Золотой медовый эль
+    ingredients:
+    - Wheat/3
+    - Honeycomb/2
+    cookingtime: 8
+    distillruns: 0
+    wood: 2
+    age: 2
+    color: ffb84d
+    difficulty: 2
+    alcohol: 6
+    lore:
+    - + Мутный и приторный
+    - ++ Освежающий и игристый
+    - +++ Идеальный баланс пшеницы и мёда
+    effects:
+    - SATURATION/1/30
+
+  root_beer:
+    name: Сахарная вода/Корневое пиво/Игристое корневое пиво
+    ingredients:
+    - Sugar_Cane/4
+    - Spruce_Sapling/2
+    cookingtime: 5
+    distillruns: 0
+    color: '331100'
+    difficulty: 3
+    alcohol: 1
+    lore:
+    - +++ &fШипучий и освежающий
+    effects:
+    - SATURATION/1/20
+    - SPEED/1/10-30
+
+  ginger_ale:
+    name: Вода с имбирём/Имбирный эль/Огненный имбирный эль
+    ingredients:
+    - Sugar/3
+    - Orange_Dye/1
+    cookingtime: 4
+    distillruns: 0
+    color: ORANGE
+    difficulty: 3
+    alcohol: 2
+    lore:
+    - + Почти без специй
+    - ++ Приятное тепло
+    - +++ Пряный и бодрящий
+    effects:
+    - FIRE_RESISTANCE/1/30-90
+    - SATURATION/1/20
+
+  glow_gin:
+    name: Блёклый настой/Эликсир сияния/&bСверкающий эликсир
+    ingredients:
+    - Glowstone_Dust/2
+    - Lapis_Lazuli/1
+    - Sugar/2
+    cookingtime: 10
+    distillruns: 1
+    color: 99ddff
+    difficulty: 6
+    alcohol: 12
+    lore:
+    - +++ &fСветится изнутри
+    effects:
+    - NIGHT_VISION/1-2/90-180
+    - GLOWING/1/120-300
+    - WEAKNESS/1/30-10
+
+  phantom_draught:
+    name: Тусклый лунный свет/Настой лунного света/&fЛунный нектар
+    ingredients:
+    - Phantom_Membrane/2
+    - Glow_Ink_Sac/1
+    cookingtime: 12
+    distillruns: 0
+    wood: 0
+    age: 5
+    color: f0f8ff
+    difficulty: 7
+    alcohol: 8
+    lore:
+    - + Почти прозрачный
+    - ++ Мерцает в темноте
+    - +++ Серебрится под луной
+    effects:
+    - SLOW_FALLING/1/60-120
+    - INVISIBILITY/1/30-60
+
+  nether_brine:
+    name: Зольная жижа/Отвар из Незера/&8Густой отвар Незера
+    ingredients:
+    - Soul_Sand/3
+    - Coal/2
+    cookingtime: 15
+    distillruns: 2
+    wood: [crimson, warped]
+    color: '4b0082'
+    difficulty: 8
+    alcohol: 22
+    lore:
+    - +++ &7Пульсирует тёмной энергией
+    effects:
+    - STRENGTH/1-2/45-90
+    - RESISTANCE/1/60-120
+    - BLINDNESS/1/5-2
+
+  end_spice_wine:
+    name: Тёплый отвар/Глинтвейн Края/&cАроматный глинтвейн Края
+    ingredients:
+    - Apple/2
+    - Sugar/2
+    - Cocoa_Beans/1
+    cookingtime: 8
+    distillruns: 0
+    wood: 0
+    age: 1
+    color: '8b0000'
+    difficulty: 5
+    alcohol: 10
+    lore:
+    - +++ &fОт него идёт пар
+    effects:
+    - FIRE_RESISTANCE/1-2/120-240
+    - SATURATION/2-3/30
+    - SLOW/1/20-5
+
+  festive_eggnog:
+    name: Яичная смесь/Яичный ликёр/&fПраздничный эгг-ног
+    ingredients:
+    - Egg/4
+    - Sugar/3
+    - Milk_Bucket/1
+    cookingtime: 3
+    wood: 2
+    age: 2
+    color: ffe680
+    difficulty: 5
+    alcohol: 14
+    lore:
+    - +++ &6С щепоткой золота
+    effects:
+    - SATURATION/3-4/40
+    - JUMP/1/30-90
+    - RESISTANCE/1/30-60
+
+  frostbite_schnapps:
+    name: Мятная вода/Морозный мятный шнапс/&bКристальный мятный шнапс
+    ingredients:
+    - Ice/3
+    - Sugar_Cane/2
+    - Lapis_Lazuli/1
+    cookingtime: 6
+    distillruns: 2
+    color: aeeeee
+    difficulty: 7
+    alcohol: 28
+    lore:
+    - +++ &fОставляет иней на бокале
+    effects:
+    - SPEED/2/45-120
+    - FIRE_RESISTANCE/1/90-180
+
+  ancient_oak_brandy:
+    name: Креплёный коньяк/Коньяк древнего дуба/&6Выдержанный коньяк
+    ingredients:
+    - Apple/8
+    - Dark_Oak_Log/2
+    cookingtime: 18
+    distillruns: 2
+    wood: 6
+    age: 24
+    color: '8b4513'
+    difficulty: 9
+    alcohol: 35
+    lore:
+    - +++ &7Выдержан в древесине тёмного дуба
+    effects:
+    - RESISTANCE/1-2/180-300
+    - STRENGTH/1/120-200
+    - SATURATION/4/60
+
+  zombie_brew:
+    name: Зелёная жижа/Зелье зомбирования/&2Густое зелье зомбирования
+    ingredients:
+    - Rotten_Flesh/3
+    - Spider_Eye/1
+    - Potato/2
+    cookingtime: 10
+    distillruns: 0
+    color: GREEN
+    difficulty: 4
+    alcohol: 15
+    lore:
+    - + Пахнет... странно
+    - ++ Булькает
+    - +++ Призывает духов мёртвых
+    servercommands:
+    - +++ execute at %player_name% run summon zombie ~ ~ ~ / 2s
+    effects:
+    - HUNGER/2-3/30-60
+    - STRENGTH/1-2/45-90
+
+  creeper_fizz:
+    name: Шипящий сироп/Газировка крипера/&aВзрывоопасная газировка
+    ingredients:
+    - Gunpowder/2
+    - Melon_Slice/3
+    - Green_Dye/1
+    cookingtime: 5
+    distillruns: 0
+    color: LIME
+    difficulty: 5
+    alcohol: 5
+    lore:
+    - +++ &fШипит и пузырится
+    effects:
+    - SPEED/3/20-50
+    servercommands:
+    - +++ particle minecraft:huge_explosion_emitter ~ ~1 ~ 0.5 0.5 0.5 0 5 / 20s
+
+  pirates_rum:
+    name: Сахарный самогон/Ром пиратов/&6Золотой ром пиратов
+    ingredients:
+    - Sugar_Cane/6
+    - Oak_Log/1
+    - Cocoa_Beans/1
+    cookingtime: 10
+    distillruns: 2
+    wood: 2
+    age: 10
+    color: YELLOW
+    difficulty: 6
+    alcohol: 32
+    lore:
+    - +++ &7Вкус свободы и приключений
+    effects:
+    - STRENGTH/1/60-120
+    - WATER_BREATHING/1/30-60
+    - NAUSEA/1/5-2
+
+  miners_stout:
+    name: Чёрная бражка/Эль рудокопов/&8Густой эль гномов
+    ingredients:
+    - Baked_Potato/4
+    - Coal/2
+    - Stone/3
+    cookingtime: 12
+    distillruns: 0
+    wood: [4, 6]
+    age: 8
+    color: '111111'
+    difficulty: 5
+    alcohol: 9
+    lore:
+    - +++ &7Даёт силы для долгой работы
+    effects:
+    - HASTE/2/180-300
+    - NIGHT_VISION/1/180-300
+    - RESISTANCE/1/90-180
+
+  redstone_tincture:
+    name: Редстоуновая пыль/Редстоновая настойка/&cИскрящаяся настойка
+    ingredients:
+    - Redstone/3
+    - Glowstone_Dust/1
+    - Sugar/2
+    cookingtime: 7
+    distillruns: 1
+    color: RED
+    difficulty: 6
+    alcohol: 8
+    lore:
+    - +++ &fПроводит энергию
+    effects:
+    - SPEED/2-3/40-100
+    
+  axle_grease:
+    name: Машинное масло/Масло для механизмов/&8Чистое техническое масло
+    ingredients:
+    - Coal/4
+    - Bucket/1
+    cookingtime: 15
+    distillruns: 0
+    color: BLACK
+    difficulty: 3
+    alcohol: 0
+    lore:
+    - + Густое и липкое
+    - +++ Идеально для шестерёнок
+    effects:
+    - FIRE_RESISTANCE/2/200-400
+    - SLOW/4/120-240
+
+  argony_ale:
+    name: Горький Аргонианский Эль/Аргонианский Эль/Изумительный Аргонианский Эль
+    ingredients:
+    - Wheat/10
+    - Honey_bottle/2
+    cookingtime: 8
+    distillruns: 0
+    color: GREEN
+    difficulty: 5
+    alcohol: 15
+    lore:
+    - + Очень горький вкус
+    - ++ На вкус как обычный Эль
+    - +++ Идельное сочитание Мёда и Пшеницы
+
+  samokik:
+    name: Напиток Модератора/Напиток Модератора/Напиток Модератора
+    ingredients:
+    - Dirt/1
+    cookingtime: 0
+    distillruns: 0
+    color: BLACK
+    difficulty: 0
+    alcohol: 0
+    servercommands:
+    - + kick %player_name%
+
+  pink_vine:
+    name: Тошнотное Розовое Вино/Розовое Вино/Волшебное Розовое Вино
+    ingredients:
+    - Sweet_berries/10
+    - Sugar/6
+    cookingtime: 8
+    distillruns: 2
+    age: 2
+    color: PINK
+    difficulty: 5
+    alcohol: 5
+    lore:
+    - + Буэ...
+    - ++ Похожа на розовый соус
+    - +++ Прекрасный вкус
+
+  fenix_tears:
+    name: Горькие Слезы Феникса/Слезы Феникса/Изумительные Слезы Феникса
+    ingredients:
+    - Sugar_cane/15
+    - Gunpowder/2
+    cookingtime: 12
+    distillruns: 3
+    age: 10
+    color: ORANGE
+    difficulty: 7
+    alcohol: 10
+    lore:
+    - + Это точно слёзы?
+    - ++ Горячий напиток
+    - +++ Обжигательно-прекрасный напиток
+
+  tears_of_edinorog:
+    name: Тошнотные Слезы Единорога/Слезы Единорога/Волшебные Слезы Единорога
+    ingredients:
+    - Wheat/10
+    - Blue_orchid/3
+    - Iron_ingot/1
+    cookingtime: 8
+    distillruns: 2
+    age: 5
+    color: PINK
+    difficulty: 8
+    alcohol: 10
+    lore:
+    - + Это точно для питья?
+    - ++ Вкусный напиток
+    - +++ Просто прелесть!
+
+  wiskie_cookie:
+    name: Безвкусный Виски/Печеньковый виски/Волшебный Виски со вкусом печенья
+    ingredients:
+    - Wheat/10
+    - Sugar/2
+    - COOKIE/2
+    cookingtime: 10
+    distillruns: 2
+    distilltime: 50
+    age: 12
+    color: BROWN
+    difficulty: 5
+    alcohol: 10
+    lore:
+    - + Вообще нет вкуса
+    - ++ Печеньки!
+    - +++ Ммм, вкуснотище!
+
+  daikiri:
+    enabled: true
+    name: Тошнотный Дайкири/Дайкири/Волшебный Дайкири
+    ingredients:
+    - Sugar_cane/10
+    - CACTUS/2
+    - Sugar/1
+    cookingtime: 5
+    distillruns: 0
+    distilltime: 0
+    age: 2
+    color: BLUE
+    difficulty: 6
+    alcohol: 5
+    lore:
+    - + Это не напиток
+    - ++ Вкусный напиток
+    - +++ Вкуснотище!
+
+  chicha:
+    enabled: true
+    name: Безвкусная Чича/Чича/Волшебная Чича
+    ingredients:
+    - Sugar/10
+    - Ice/2
+    cookingtime: 3
+    distillruns: 0
+    distilltime: 0
+    age: 1
+    color: YELLOW
+    difficulty: 4
+    alcohol: 5
+    lore:
+    - + Нет вкуса
+    - ++ Вкусный из Южной Америки
+    - +++ Идеальный вкус Чичи
+
+  kishasa:
+    enabled: true
+    name: Тошнотная Кашаса/Кашаса/Волшебная Кашаса
+    ingredients:
+    - Sugar_cane/16
+    cookingtime: 10
+    distillruns: 2
+    distilltime: 50
+    age: 4
+    color: f0d390
+    difficulty: 3
+    alcohol: 5
+    lore: 
+    - + Вызывает тошноту
+    - ++ Вкусный напиток
+    - +++ Прекрасный бразильский напиток
+
+  tezh:
+    enabled: true
+    name: Невкусный Тэж/Тэж/Волшебный Тэж
+    ingredients:
+    - Honey_bottle/10
+    - Sugar/2
+    cookingtime: 5
+    distillruns: 0
+    distilltime: 0
+    age: 2
+    color: eba21c
+    difficulty: 5
+    alcohol: 10
+    lore:
+    - + Это точно мёд?
+    - ++ Хороший эфиопский напиток
+    - +++ Прекрсный вкус мёда и специй
+
+  zhenever:
+    enabled: true
+    name: Тошнотный Женевер/Женевер/Идеальный Женевер
+    ingredients:
+    - Sweet_berries/10
+    - Wheat/2
+    cookingtime: 8
+    distillruns: 2
+    distilltime: 30
+    age: 5
+    color: dedbd5
+    difficulty: 4
+    alcohol: 25
+    lore:
+    - + Странная мешанина
+    - ++ Вкусный напиток
+    - +++ Прекрасный вкус
+
+  wiskie_kobra:
+    enabled: true
+    name: Протухший Виски с Коброй/Виски с Коброй/Волшебный Виски с Коброй
+    ingredients:
+    - Wheat/10
+    - Rotten_flesh/2
+    cookingtime: 12
+    distillruns: 3
+    distilltime: 60
+    age: 10
+    color: 8f6511
+    difficulty: 5
+    alcohol: 20
+    lore:
+    - + Это точно для питья?
+    - ++ Вкусный напиток
+    - +++ Прекрасный вкус
+
+  brendi:
+    enabled: true
+    name: Странный Бренди/Бренди/Адский Бренди
+    ingredients:
+    - Sweet_berries/20
+    - Sugar/10
+    - Blaze_rod/2
+    cookingtime: 10
+    distillruns: 2
+    distilltime: 60
+    age: 3
+    color: RED
+    difficulty: 7
+    alcohol: 50
+    lore: 
+    - + Слишком холодный
+    - ++ Горячий напиток
+    - +++ Обжигающе-вкусный напиток.
+
+  samogon:
+    enabled: true
+    name: Странный Самогон/Батин Самогон/Дедов Самогон
+    ingredients:
+    - Sugar/20
+    - Wheat/15
+    - Ender_pearl/2
+    cookingtime: 10
+    distillruns: 4
+    distilltime: 45
+    age: 0
+    color: WHITE
+    difficulty: 7
+    alcohol: 55
+    lore:
+    - + Очень слабый самогон
+    - ++ Сильный самогон
+    - +++ То что надо!
+
+  anarchy_rome:
+    enabled: true
+    name: Частично Анархический Ром/Полу-анархический Ром/Анархический Ром
+    ingredients:
+    - Sugar_cane/18
+    - Blaze_rod/5
+    - Golden_apple/1
+    cookingtime: 6
+    distillruns: 2
+    distilltime: 45
+    age: 5
+    color: RED
+    difficulty: 7
+    alcohol: 30
+    lore:
+    - + Слабо, очень слабо
+    - ++ Хорошо, очень хорошо!
+    - +++ Да будет анархия!
+
+  ale:
+    enabled: true
+    name: Плохой Эль/Эль/Горный Эль
+    ingredients:
+    - Wheat/15
+    cookingtime: 15
+    distillruns: 1
+    distilltime: 60
+    age: 2
+    color: YELLOW
+    difficulty: 4
+    alcohol: 25
+    lore:
+    - + Плохой напиток
+    - ++ Нормальный напиток
+    - +++ Прекрасный горный напиток
