@@ -3,113 +3,524 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BreweryX — Книга рецептов</title>
-    <link href="https://cdn.discordapp.com/icons/1184098207937081354/405d160f35d7a947500aadea2e31c5b5.webp?size=40&quality=lossless" rel="icon">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
-    <style>
-        :root { --accent: #ff9800; --bg: #121212; --card: #1e1e1e; }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-        body { background-color: var(--bg); color: #e0e0e0; padding: 20px; line-height: 1.6; }
-        
-        header { text-align: center; padding: 40px 0; }
-        header h1 { font-size: 2.5rem; color: var(--accent); text-transform: uppercase; }
-        
-        .recipe-grid { 
-            display: grid; 
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); 
-            gap: 25px; max-width: 1400px; margin: 0 auto; 
-        }
+    <title>CursorMC — Не думайте, что это обычная ванилла...</title>
+    <meta name="description" content="CursorMC — Minecraft-сервер с авторским лором и кастомными механиками. Vanilla++, каким она должна была быть.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://minotar.net data:; connect-src 'self' https://api.mcsrvstat.us; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
 
-        .card { 
-            background: var(--card); border-radius: 12px; overflow: hidden; 
-            border: 1px solid #333; transition: 0.3s; position: relative;
-        }
-        .card:hover { transform: translateY(-5px); border-color: var(--accent); }
-
-        .color-bar { height: 8px; width: 100%; }
-
-        .content { padding: 20px; }
-        .name { font-size: 1.4rem; color: #fff; margin-bottom: 10px; display: block; }
-        .lore { font-style: italic; color: #aaa; font-size: 0.9rem; margin-bottom: 15px; }
-        
-        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; font-size: 0.85rem; }
-        .info-item { background: #2a2a2a; padding: 5px 10px; border-radius: 4px; }
-        .info-item b { color: var(--accent); }
-
-        .ingredients { background: #161616; padding: 15px; border-radius: 8px; border-left: 3px solid var(--accent); }
-        .ingredients h4 { margin-bottom: 8px; font-size: 0.9rem; text-transform: uppercase; color: #888; }
-        .ing-list { list-style: none; font-size: 0.9rem; }
-        .ing-list li { display: flex; justify-content: space-between; margin-bottom: 4px; }
-
-        .error { color: #ff5555; text-align: center; padding: 50px; }
-    </style>
+    <link rel="icon" href="data/logo/cursormc-light.png">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <div class="loader" id="loader" aria-hidden="true">
+        <div class="loader-inner">
+            <div class="loader-logo">CursorMC<span class="blink">_</span></div>
+            <div class="loader-bar"><div class="loader-fill" id="loaderFill"></div></div>
+            <p class="loader-text" id="loaderText">инициализация пространства...</p>
+        </div>
+    </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-<header>
-    <h1>BreweryX <span>РЕЦЕПТЫ</span></h1>
-    <p>Неофициальный список напитков сервера</p>
-</header>
-<div class="recipe-grid" id="app"></div>
-<script>
-    function formatName(str) {
-        if (!str) return "Unknown Drink";
-        let parts = str.split('/');
-        let name = parts[parts.length - 1];
-        return name.replace(/&[0-9a-fk-orx]/gi, '');
-    }
-    function getColor(color) {
-        if (!color) return '#333';
-        if (/^[0-9a-fA-F]{6}$/.test(color)) return '#' + color;
-        return color.toLowerCase();
-    }
-    async function init() {
-        const container = document.getElementById('app');
-        try {
-            const response = await fetch('data/newrecipes.yml');
-            if (!response.ok) throw new Error('Не найден файл YAML');
-            const text = await response.text();
-            const data = jsyaml.load(text);
-            const recipes = data.recipes;
-            let html = '';
-            for (let id in recipes) {
-                const r = recipes[id];
-                if (r.enabled === false) continue;
-                html += `
-                <div class="card">
-                    <div class="color-bar" style="background: ${getColor(r.color)}"></div>
-                    <div class="content">
-                        <span class="name">${formatName(r.name)}</span>
-                        ${r.lore ? `<p class="lore">${r.lore[r.lore.length-1].replace(/&[0-9a-fk-or]/gi, '')}</p>` : ''}
-                        
-                        <div class="info-grid">
-                            <div class="info-item">⏳ Варка: <b>${r.cookingtime || 0}м</b></div>
-                            <div class="info-item">🍷 Градус: <b>${r.alcohol || 0}%</b></div>
-                            <div class="info-item">⚗️ Дистилляция: <b>${r.distillruns || 0}</b></div>
-                            <div class="info-item">⭐ Сложность: <b>${r.difficulty || 1}</b></div>
-                            ${r.age ? `<div class="info-item">📦 Выдержка: <b>${r.age}л</b></div>` : ''}
-                        </div>
+    <header>
+        <nav>
+            <a href="#" class="logo-text" data-page-link="main">
+                <img src="data/logo/cursormc-light.png" alt="" width="30" height="30">
+                CursorMC<span class="blink">_</span>
+            </a>
 
-                        <div class="ingredients">
-                            <h4>Ингредиенты:</h4>
-                            <ul class="ing-list">
-                                ${r.ingredients.map(ing => {
-                                    let [item, count] = ing.split('/');
-                                    return `<li><span>${item.replace(/_/g, ' ')}</span> <b>x${count}</b></li>`;
-                                }).join('')}
-                            </ul>
-                        </div>
+            <div class="nav-right">
+                <div class="status-pill" role="status" aria-live="polite">
+                    <span class="status-dot" data-status-dot></span>
+                    <span class="ptext" data-status-text>проверка статуса...</span>
+                </div>
+
+                <button class="sound-toggle js-sound-toggle" id="soundToggle" aria-label="Выключить звук" aria-pressed="false">
+                    <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                    <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+                </button>
+
+                <button class="sound-toggle js-daynight-toggle" id="dayNightToggle" aria-label="Переключить день/ночь" aria-pressed="false" title="Переключить день/ночь">
+                    <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg>
+                    <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/><circle cx="12" cy="12" r="4"/></svg>
+                </button>
+            </div>
+        </nav>
+    </header>
+    <main class="page active" data-page="main">
+        <section class="hero" id="hero">
+            <canvas id="emberCanvas" aria-hidden="true"></canvas>
+            <div class="hero-glow" aria-hidden="true"></div>
+
+            <p class="hero-kicker" id="heroKicker" aria-hidden="true">&gt;<span class="cursor-caret"></span></p>
+
+            <div class="mc-block-stage" id="mcBlockStage" role="button" tabindex="0" aria-label="Интерактивный блок — потяните, чтобы повернуть, нажмите, чтобы добыть">
+                <div class="mc-block" id="mcBlock">
+                    <div class="mc-face mc-face-top"></div>
+                    <div class="mc-face mc-face-bottom"></div>
+                    <div class="mc-face mc-face-front"></div>
+                    <div class="mc-face mc-face-back"></div>
+                    <div class="mc-face mc-face-right"></div>
+                    <div class="mc-face mc-face-left"></div>
+                </div>
+            </div>
+            <p class="mc-block-hint">потяните блок или нажмите, чтобы добыть</p>
+            <p class="mc-era-label" id="mcEraLabel" aria-live="polite"></p>
+
+            <h1>CursorMC<span class="caret-static">_</span></h1>
+            <p class="slogan">Не думайте, что это обычная ванилла...</p>
+            <p class="subtext">Авторский лор, кастомные механики и мир, который живёт и меняется вместе с игроками.</p>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" data-copy-ip aria-label="Скопировать IP сервера">
+                    IP: <span class="ip-text" data-ip>play.cursormc.ru</span>
+                </button>
+                <a href="#" data-discord target="_blank" rel="noopener" class="btn btn-secondary">
+                    Наш Discord
+                </a>
+            </div>
+
+            <p class="hero-status-line">
+                <span class="status-dot" data-status-dot></span>
+                <span data-status-text>проверка статуса...</span>
+            </p>
+
+            <div class="scroll-cue" aria-hidden="true">
+                <span>СКРОЛЛ</span>
+                <span class="line"></span>
+            </div>
+        </section>
+
+        <section class="content-section reveal" id="about">
+            <div class="section-head left">
+                <p class="eyebrow">о_сервере<span class="blink">_</span></p>
+                <h2 class="section-title">Vanilla++</h2>
+            </div>
+
+            <div class="about-box">
+                <p><strong>CursorMC</strong> — это не просто сервер. Мы стираем границы привычного выживания, погружая вас в уникальную атмосферу.<br><br>
+                Наш кастомный мод меняет правила игры, дополняя мир новыми механиками, о которых обычные ванильные серверы могут только мечтать.<br><br>
+                Мы начинаем как небольшой проект, но это живой мир с историей, которая пишется прямо во время вашей игры. Практически все механики наши: каждая механика собрана вручную и обкатана на реальных игроках, прежде чем попасть на сервер.</p>
+            </div>
+
+            <div class="subhead-row">
+                <h3 class="subhead">Что мы меняем</h3>
+                <p class="subhead-note">Шесть систем, которые делают CursorMC не похожим на обычную ваниллу.</p>
+            </div>
+
+            <div class="grid-blocks grid-blocks-6">
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>
                     </div>
-                </div>`;
-            }
-            container.innerHTML = html;
+                    <h3>РП</h3>
+                    <p>Вы можете быть здесь кем угодно: от обычного строителя, строящий на заказ, до моюильного оперативника, чья задача поймать правонарушителя.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
+                    </div>
+                    <h3>Экономика</h3>
+                    <p>Всё для маленьких и больших предприятий: банковская система, биржа, честные сделки.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M8 7h8M8 11h5"/></svg>
+                    </div>
+                    <h3>Ло</h3>
+                    <p>Лор написан специально для сервера - каждый может ощучить его. [ИНФОРМАЦИЯ НЕДОСТУПНА] - прекрасный мир тайн и приключений.
+</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <h3>Мировые ивенты</h3>
+                    <p>Нашествия, аномалии, сезонные события - сервер помагает вам не заскучать.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+                    </div>
+                    <h3>Кастомный крафт</h3>
+                    <p>Новые рецепты, инструменты и зачарования, которых нет в ванильной игре — но которые ощущаются органично.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </div>
+                    <h3>Кланы и гильдии</h3>
+                    <p>Стройте базы вместе, держите свою территорию и участвуйте в межклановых событиях.</p>
+                </div>
+            </div>
 
-        } catch (e) {
-            container.innerHTML = `<div class="error">Ошибка: ${e.message}</div>`;
-            console.error(e);
-        }
-    }
-    init();
-</script>
+            <div class="subhead-row">
+                <h3 class="subhead">Полезные ссылки</h3>
+            </div>
+
+            <div class="grid-blocks">
+                <div class="card" data-page-link="rules">
+                    <div class="badge" data-rules-count aria-hidden="true"></div>
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M14 4v5h5"/><path d="M8 13h8M8 17h5"/></svg>
+                    </div>
+                    <h3>Правила</h3>
+                    <p>Изучите законы нашего мира — коротко и по делу. Почувствуйте себя защищённым хотя-бы в юридическом плане!</p>
+                </div>
+
+                <a href="#" data-discord target="_blank" rel="noopener" class="card card-plain-link">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h.01M12 12h.01M16 12h.01"/><path d="M21 12c0 4.5-4 8-9 8-1.3 0-2.5-.2-3.6-.6L3 20l1-4.2C3.4 14.6 3 13.3 3 12c0-4.5 4-8 9-8s9 3.5 9 8Z"/></svg>
+                    </div>
+                    <h3>Комьюнити</h3>
+                    <p>Общайтесь, ищите команду и следите за новостями в Discord.</p>
+                </a>
+
+                <div class="card card-plain-link" data-page-link="recipes">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M8 7h8M8 11h5"/></svg>
+                    </div>
+                    <h3>Книга рецептов</h3>
+                    <p>Все напитки BreweryX: ингредиенты, крепость и выдержка в одном месте.</p>
+                </div>
+
+                <div class="card disabled" tabindex="-1">
+                    <div class="badge">В разработке</div>
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 6 7 6-7"/><path d="M2 9h20l-10 12L2 9Z"/></svg>
+                    </div>
+                    <h3>Магазин</h3>
+                    <p>Поддержка проекта — скоро откроем донат-магазин.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-section reveal" id="news">
+            <div class="section-head left">
+                <p class="eyebrow">новости<span class="blink">_</span></p>
+                <h2 class="section-title">Патчноуты и объявления</h2>
+            </div>
+            <p class="news-lede">Всё, что меняется на сервере — от больших обновлений до мелких фиксов — в одном месте.</p>
+
+            <div class="news-filters" role="tablist" aria-label="Фильтр новостей">
+                <button class="news-filter active" data-filter="all" role="tab" aria-selected="true">Все</button>
+                <button class="news-filter" data-filter="update" role="tab" aria-selected="false">Обновления</button>
+                <button class="news-filter" data-filter="event" role="tab" aria-selected="false">Ивенты</button>
+                <button class="news-filter" data-filter="fix" role="tab" aria-selected="false">Фиксы</button>
+                <button class="news-filter" data-filter="announce" role="tab" aria-selected="false">Анонсы</button>
+            </div>
+
+            <div class="news-list" id="newsList"></div>
+        </section>
+
+        <section class="content-section reveal" id="team">
+            <div class="section-head">
+                <p class="eyebrow">команда<span class="blink">_</span></p>
+                <h2 class="section-title">Создатели атмосферы</h2>
+                <p class="section-lede">Люди, которые пишут лор, код и следят, чтобы мир не разваливался.</p>
+            </div>
+            <div class="team-grid" id="team-container"></div>
+        </section>
+
+        <section class="content-section reveal" id="contacts">
+            <div class="cta-band">
+                <p class="eyebrow eyebrow-centered">на_связи<span class="blink">_</span></p>
+                <h2>Готовы зайти в игру?</h2>
+                <p>Присоединяйтесь к Discord-сообществу или поддержите сервер голосом на HotMC. Заявки на кланы, помощь новичкам и разбор багов — всё там же, в общем чате.</p>
+
+                <div class="cta-chips">
+                    <span class="chip">🟢 Живое комьюнити</span>
+                    <span class="chip">🛠️ Быстрая обратная связь</span>
+                    <span class="chip">📜 Прозрачные правила</span>
+                </div>
+
+                <div class="btn-group">
+                    <a href="#" data-discord target="_blank" rel="noopener" class="btn btn-primary">Наш Discord</a>
+                    <a href="#" data-hotmc target="_blank" rel="noopener" class="btn btn-secondary">Голосуйте на HotMC</a>
+                </div>
+
+                <p class="cta-footnote">Есть идея для сервера или нашли баг? Пишите прямо администрации в Discord — читаем всё.</p>
+            </div>
+        </section>
+    </main>
+    <main class="page" data-page="rules">
+        <section class="content-section" id="rules-top">
+            <div class="section-head left">
+                <p class="eyebrow">правила<span class="blink">_</span></p>
+                <h2 class="section-title">Свод правил CursorMC</h2>
+                <p class="modal-sub">Незнание правил не освобождает от ответственности.</p>
+            </div>
+
+            <div class="rules-box">
+                <nav class="rules-jump" aria-label="Быстрый переход по разделам правил">
+                    <a href="#rules-cat-general">Общие</a>
+                    <a href="#rules-cat-account">Аккаунт</a>
+                    <a href="#rules-cat-economy">Экономика</a>
+                    <a href="#rules-cat-build">Постройки</a>
+                    <a href="#rules-cat-chat">Общение</a>
+                    <a href="#rules-cat-rp">RP</a>
+                    <a href="#rules-cat-judicial">Разбор дел</a>
+                    <a href="#rules-cat-final">Заключение</a>
+                </nav>
+
+                <ul class="rules-list">
+                    <li class="rules-divider" id="rules-cat-general">Общие положения</li>
+                    <li class="rule-item"><span class="num">1.1</span><span><strong>Согласие и ответственность.</strong> Заходя на сервер, игрок автоматически принимает настоящие Правила в полном объёме. Незнание правил не освобождает от ответственности за их нарушение.</span></li>
+                    <li class="rule-item"><span class="num">1.2</span><span><strong>Полномочия администрации.</strong> Администрация вправе принимать решения по ситуациям, прямо не предусмотренным правилами, исходя из принципов честной игры и разумности. Указания администрации, данные в рамках их полномочий, обязательны к немедленному исполнению.</span></li>
+                    <li class="rule-item"><span class="num">1.3</span><span><strong>Запрет на злоупотребления.</strong> Попытки обхода правил, использование «лазеек» в формулировках или их буквальное толкование вопреки духу и смыслу настоящих Правил приравниваются к прямому нарушению.</span></li>
+                    <li class="rule-item"><span class="num">1.4</span><span><strong>Ответственность и наказания.</strong> Любое нарушение влечёт применение санкций. При систематических или повторных нарушениях меры воздействия прогрессивно ужесточаются вплоть до перманентной блокировки аккаунта.<span class="rule-penalty">⚠️ Наказание: от мута до вечного бана</span></span></li>
+                    <li class="rule-item"><span class="num">1.5</span><span><strong>Базовые нормы поведения.</strong> Основа сообщества — взаимное уважение. Запрещены: намеренная провокация игроков, разжигание межличностных конфликтов, а также любые действия, нарушающие стабильную работу сервера.</span></li>
+                    <li class="rule-item"><span class="num">1.6</span><span><strong>Технические ограничения.</strong> Администрация не несёт ответственности за технические сбои, перебои в доступе, потерю игровых данных или иные форс-мажорные обстоятельства, препятствующие работе сервера.</span></li>
+
+                    <li class="rules-divider" id="rules-cat-account">Аккаунт</li>
+                    <li class="rule-item"><span class="num">2.1</span><span><strong>Никнейм.</strong> Запрещены мат, оскорбления, провокации, реклама, а также ники, копирующие имена администрации.<span class="rule-penalty">⚠️ Наказание: смена ника + тайм-аут и мут на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">2.2</span><span><strong>Скин и внешний вид.</strong> Запрещена символика 18+, экстремистская, политическая, а также любая реклама на скине.<span class="rule-penalty">⚠️ Наказание: предупреждение</span></span></li>
+                    <li class="rule-item"><span class="num">2.3</span><span><strong>Владение и передача аккаунта.</strong> Продажа, обмен, передача аккаунта третьим лицам (даже друзьям) запрещены. Владелец несёт 100% ответственности за все действия на своём аккаунте.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">2.4</span><span><strong>Чужие аккаунты.</strong> Использование чужого аккаунта даже с разрешения владельца запрещено. Каждый играет только на своём аккаунте.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">2.5</span><span><strong>Мультиаккаунты.</strong> Создание дополнительных аккаунтов без явного разрешения администрации запрещено.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+
+                    <li class="rules-divider" id="rules-cat-economy">Экономика и собственность</li>
+                    <li class="rule-item"><span class="num">3.1</span><span><strong>Мошенничество и обман.</strong> Запрещён обман игроков или администрации, включая подделку скриншотов и ложные жалобы.<span class="rule-penalty">⚠️ Наказание: 2 предупреждения</span></span></li>
+                    <li class="rule-item"><span class="num">3.2</span><span><strong>Торговые сговоры и манипуляции рынком.</strong> Искусственное завышение/занижение цен, монополизация, сговоры между магазинами.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">3.3</span><span><strong>Кража личных вещей.</strong> Доступ к чужим сундукам, тайникам, инвентарям без разрешения.<span class="rule-penalty">⚠️ Наказание: суд (на время отсутствия — 1 день бана)</span></span></li>
+                    <li class="rule-item"><span class="num">3.4</span><span><strong>Гриф и саботаж.</strong> Умышленное уничтожение построек, поджоги, порча механизмов.<span class="rule-penalty">⚠️ Наказание: бан от 1 до 30 дней</span></span></li>
+                    <li class="rule-item"><span class="num">3.5</span><span><strong>Убийства без причины (DM).</strong> Убийство без RP-причины либо обычной причины. Обязанность вернуть вещи или объяснить причину модератору.<span class="rule-penalty">⚠️ Наказание: предупреждение, массовые — бан на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">3.6</span><span><strong>Коллаборация для обхода правил.</strong> Передача украденного через третьих лиц, сговоры для обхода санкций, организация нарушений.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">3.7</span><span><strong>Читы и сторонние программы.</strong> Использование ботов, автокликеров, скриптов для массового фарма/торговли, X-Ray, авто-PvP. Автокликер разрешён только на фермах.<span class="rule-penalty">⚠️ Наказание: бан от 7 до 30 дней</span></span></li>
+                    <li class="rule-item"><span class="num">3.8</span><span><strong>Манипуляции с экономикой.</strong> Массовые скупки/сбросы, схемы, разрушающие баланс экономики.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">3.9</span><span><strong>RMT (Real Money Trade).</strong> Покупка/продажа игровых предметов, услуг или аккаунтов за реальные деньги не запрещена, но не регулируется модерацией. Вся ответственность лежит на участниках сделки.</span></li>
+                    <li class="rule-item"><span class="num">3.10</span><span><strong>Саботаж и вмешательство в ивенты.</strong> Подкуп участников, намеренный срыв мероприятия.<span class="rule-penalty">⚠️ Наказание: 1 предупреждение / бан от 1 до 12 часов</span></span></li>
+                    <li class="rule-item"><span class="num">3.11</span><span><strong>Ответственность групп и лидеров.</strong> Лидеры кланов несут ответственность, если нарушения были организованы или поощрялись руководством.<span class="rule-penalty">⚠️ Наказание: предупреждение целому клану</span></span></li>
+                    <li class="rule-item"><span class="num">3.12</span><span><strong>Эксплойты, дюпы и баги.</strong> Использование ошибок игры для личной выгоды, включая дюпы и баги с дублированием.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">3.13</span><span><strong>Сокрытие улик.</strong> Найденные эксплойты нужно сообщать администрации. Удаление предметов или логов для сокрытия нарушений запрещено.<span class="rule-penalty">⚠️ Наказание: от длительного до вечного бана</span></span></li>
+                    <li class="rule-item"><span class="num">3.14</span><span><strong>Защита сервера и выдача себя за администратора.</strong> Попытки обойти античит, модифицировать плагины, выдача себя за администратора/модератора.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+
+                    <li class="rules-divider" id="rules-cat-build">Территория и постройки</li>
+                    <li class="rule-item"><span class="num">4.1</span><span><strong>Территория и границы.</strong> Строительство разрешено только на собственной территории или с письменного согласия владельца. Границы должны быть чётко обозначены.<span class="rule-penalty">⚠️ Наказание: суд / 1 предупреждение + снос постройки</span></span></li>
+                    <li class="rule-item"><span class="num">4.2</span><span><strong>Общественные зоны.</strong> Запрещено блокировать или застраивать спавн, порталы, общие дороги и торговые площади.<span class="rule-penalty">⚠️ Наказание: суд / 1 предупреждение + снос постройки</span></span></li>
+                    <li class="rule-item"><span class="num">4.3</span><span><strong>Фермы и нагрузка на сервер.</strong> Все виды автоматических ферм разрешены только в мире ферм. Запрещены лаг-машины, бесконечные циклы редстоуна.<span class="rule-penalty">⚠️ Наказание: 2 предупреждения + снос энтити на 75%</span></span></li>
+                    <li class="rule-item"><span class="num">4.4</span><span><strong>Ловушки.</strong> Разрешены только при наличии предупреждающих знаков и согласия жертв. Ловушки для новичков (спавн-киллеры) запрещены без исключений.<span class="rule-penalty">⚠️ Наказание: бан на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">4.5</span><span><strong>Содержание построек.</strong> Запрещены постройки оскорбительного, экстремистского, политического или порнографического (18+) характера.<span class="rule-penalty">⚠️ Наказание: бан на 1 день</span></span></li>
+
+                    <li class="rules-divider" id="rules-cat-chat">Общение и поведение</li>
+                    <li class="rule-item"><span class="num">5.1</span><span><strong>Уважение.</strong> Запрещены оскорбления, токсичность, мат, унижение, дискриминация по любому признаку.<span class="rule-penalty">⚠️ Наказание: тайм-аут + мут на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">5.2</span><span><strong>Личные границы.</strong> Запрещены упоминания родственников в негативном ключе, угрозы, шантаж.<span class="rule-penalty">⚠️ Наказание: тайм-аут + мут на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">5.3</span><span><strong>Домогательства и 18+.</strong> Запрещена любая форма домогательств, сексуальных намёков без согласия, распространение материалов 18+.<span class="rule-penalty">⚠️ Наказание: бан от 2 до 10 часов</span></span></li>
+                    <li class="rule-item"><span class="num">5.4</span><span><strong>Конфиденциальность и сталкерство.</strong> Запрещены публикация личных данных (доксинг), слив IP, реального имени, контактов, попытки собрать «досье».<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">5.5</span><span><strong>Провокации и травля.</strong> Запрещены намеренное провоцирование конфликтов, подстрекательство, координация травли.<span class="rule-penalty">⚠️ Наказание: тайм-аут + мут на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">5.6</span><span><strong>Уважение к администрации.</strong> Запрещено оскорблять, дискредитировать или угрожать администрации. Критика — только в ЛС/тикетах.<span class="rule-penalty">⚠️ Наказание: тайм-аут + мут на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">5.7</span><span><strong>Чистота чата.</strong> Запрещены флуд, спам, массовая рассылка, злоупотребление капсом и эмодзи.<span class="rule-penalty">⚠️ Наказание: мут / тайм-аут от 5 минут до 3 часов</span></span></li>
+                    <li class="rule-item"><span class="num">5.8</span><span><strong>Табуированные темы.</strong> Строго запрещено обсуждение политики, наркотиков, взлома, пиратства, насилия и незаконной деятельности.<span class="rule-penalty">⚠️ Наказание: мут и тайм-аут от 1 до 7 дней</span></span></li>
+                    <li class="rule-item"><span class="num">5.9</span><span><strong>Реклама и вредоносные ссылки.</strong> Запрещена реклама сторонних проектов, фишинговые ссылки, попытки обмана через чат.<span class="rule-penalty">⚠️ Наказание: вечный бан</span></span></li>
+                    <li class="rule-item"><span class="num">5.10</span><span><strong>Приватные каналы и ЛС.</strong> Запрещено использование приватных каналов для координации нарушений, рейдов или сговоров.<span class="rule-penalty">⚠️ Наказание: 2 предупреждения</span></span></li>
+                    <li class="rule-item"><span class="num">5.11</span><span><strong>Голосовой чат.</strong> Запрещены оскорбления, намеренные фоновые помехи, использование программ для изменения голоса с целью троллинга.<span class="rule-penalty">⚠️ Наказание: бан от 1 до 10 часов</span></span></li>
+                    <li class="rule-item"><span class="num">5.12</span><span><strong>Процедура жалоб.</strong> Используйте внутреннюю систему жалоб. Ложные жалобы и злоупотребление системой караются.<span class="rule-penalty">⚠️ Наказание: 2 предупреждения</span></span></li>
+
+                    <li class="rules-divider" id="rules-cat-rp">RP-правила</li>
+                    <li class="rules-note">
+                        <div class="rules-note-block">
+                            <p class="rules-note-title">📋 Термины RP</p>
+                            <div class="rules-terms-grid">
+                                <span><b>RP</b> — игра по роли</span>
+                                <span><b>NRP</b> — действие вне RP</span>
+                                <span><b>DM</b> — убийство без RP-причины</span>
+                                <span><b>OOC</b> — информация вне игры</span>
+                                <span><b>IC</b> — игровая информация</span>
+                                <span><b>CK</b> — полный снос персонажа по RP</span>
+                                <span><b>PG</b> — превышение собственных сил</span>
+                                <span><b>TK</b> — убийство члена своей группировки</span>
+                                <span><b>Откат</b> — аннулирование последних действий</span>
+                            </div>
+                            <p class="rules-note-title">⚡ RP-команды</p>
+                            <div class="rules-terms-grid">
+                                <span><code>/me</code> — от 1-го лица</span>
+                                <span><code>/do</code> — от 3-го лица</span>
+                                <span><code>/try</code> — спорные случаи</span>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="rule-item"><span class="num">6.1</span><span><strong>Вмешательство в RP-процесс.</strong> Запрещено прерывать чужие RP-сценарии, игнорировать RP-действия других игроков.<span class="rule-penalty">⚠️ Наказание: предупреждение</span></span></li>
+                    <li class="rule-item"><span class="num">6.2</span><span><strong>Превышение сил персонажа (PG).</strong> Использование невозможных для персонажа способностей и возможностей.<span class="rule-penalty">⚠️ Наказание: откат RP-ситуации, предупреждение</span></span></li>
+                    <li class="rule-item"><span class="num">6.3</span><span><strong>Character Kill (CK) без RP-причины.</strong> В случае CK игрока без RP-причины его персонаж сохраняется, нарушителю — наказание.<span class="rule-penalty">⚠️ Наказание: бан на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">6.4</span><span><strong>Самооправдывающие отыгровки.</strong> Запрещено использовать отыгровки в свою пользу для самооправдания.<span class="rule-penalty">⚠️ Наказание: откат ситуации, предупреждение</span></span></li>
+                    <li class="rule-item"><span class="num">6.5</span><span><strong>Использование /try в свою пользу.</strong> Запрещено добиваться нужного результата повторными попытками /try. Разрешено использовать команду 3 раза подряд для одного действия.<span class="rule-penalty">⚠️ Наказание: откат до первого использования /try</span></span></li>
+                    <li class="rule-item"><span class="num">6.6</span><span><strong>Отыгровка действий за других.</strong> Запрещено отыгрывать действия за другого игрока без его согласия. Исключение — отыгровка результата действия через /do.<span class="rule-penalty">⚠️ Наказание: откат отыгровки или ситуации</span></span></li>
+                    <li class="rule-item"><span class="num">6.7</span><span><strong>Затягивание RP без причины.</strong> Запрещено затягивать RP-процесс на долгое время без весомой причины и без согласия всех сторон.<span class="rule-penalty">⚠️ Наказание: откат ситуации или принудительное завершение</span></span></li>
+                    <li class="rule-item"><span class="num">6.8</span><span><strong>Остановка RP без согласия.</strong> Запрещено останавливать RP-процесс без согласия всех участников.<span class="rule-penalty">⚠️ Наказание: откат ситуации</span></span></li>
+                    <li class="rule-item"><span class="num">6.9</span><span><strong>Аморальные действия.</strong> Запрещено отыгрывать аморальные действия (насилие, издевательства) без согласия всех сторон.<span class="rule-penalty">⚠️ Наказание: откат ситуации, предупреждение / мут на 10 часов</span></span></li>
+                    <li class="rule-item"><span class="num">6.10</span><span><strong>NonRP и непристойные эмоции.</strong> Запрещено использовать NonRP, непристойные эмоции EmoteCraft.<span class="rule-penalty">⚠️ Наказание: предупреждение</span></span></li>
+
+                    <li class="rules-divider" id="rules-cat-judicial">Разбор нарушений</li>
+                    <li class="rule-item"><span class="num">7.1</span><span><strong>Иерархия доказательств.</strong> По убыванию достоверности: логи сервера → скриншоты с временем → видео → свидетельства игроков → субъективное мнение. Решения на основе логов и видео считаются окончательными.</span></li>
+                    <li class="rule-item"><span class="num">7.2</span><span><strong>Сотрудничество администрации.</strong> Администраторы координируют между собой при разборе сложных случаев. Личные разногласия админов не должны влиять на справедливость решения.</span></li>
+                    <li class="rule-item"><span class="num">7.3</span><span><strong>Превентивные меры.</strong> Администрация может выдать предупреждение даже за потенциальное нарушение — попытку или подготовку.</span></li>
+                    <li class="rule-item"><span class="num">7.4</span><span><strong>Откаты и компенсации.</strong> При подтверждении неправомерных действий (кража, дюп) администрация может произвести откат, изъять предметы, вернуть потери.</span></li>
+                    <li class="rule-item"><span class="num">7.5</span><span><strong>Шкала наказаний.</strong> Мут/тайм-аут → условное предупреждение → первое предупреждение (1–2 недели) → предупреждение (2–3 недели) → временный бан (1–20 дней) → длительный бан (20 дней – 1 год) → вечный бан (с правом снятия через 6 месяцев).</span></li>
+                    <li class="rule-item"><span class="num">7.6</span><span><strong>Систематические нарушения.</strong> Каждое новое нарушение усиливает наказание: 1-е — мягкое, 2-е — вдвое дольше, 3-е — втрое дольше, 4-е и далее — вечный бан. Используется общая история нарушений за всё время игры на сервере.</span></li>
+                    <li class="rule-item"><span class="num">7.7</span><span><strong>Процедура апелляции.</strong> После наказания есть 30 дней на подачу апелляции. Нужны новые доказательства или логичные аргументы — назойливые повторные жалобы игнорируются.</span></li>
+                    <li class="rule-item"><span class="num">7.8</span><span><strong>Неправомерные действия администратора.</strong> Если администратор нарушил правила, решение передаётся вышестоящему администратору на пересмотр. Руководство вправе отменить решение; санкции к нарушителю оглашаются публично.</span></li>
+
+                    <li class="rules-divider" id="rules-cat-final">Заключительные положения</li>
+                    <li class="rule-item"><span class="num">8.1</span><span><strong>Ответственность за знание правил.</strong> Вступая на сервер, игрок автоматически принимает настоящие правила в полном объёме. Незнание правил не является основанием для снятия наказания.</span></li>
+                    <li class="rule-item"><span class="num">8.2</span><span><strong>Изменения правил.</strong> Администрация может обновлять, уточнять и дополнять правила без предварительного уведомления. Действует всегда последняя опубликованная версия.</span></li>
+                    <li class="rule-item"><span class="num">8.3</span><span><strong>Публичное обсуждение решений.</strong> Требование администрации не обсуждать публично решение по вашему делу обязательно к исполнению. Обсуждение в чатах/каналах может привести к дополнительному наказанию.<span class="rule-penalty">⚠️ Наказание: от мута до бана на 1 день</span></span></li>
+                    <li class="rule-item"><span class="num">8.4</span><span><strong>Последствия доксинга.</strong> За доксинг, слив личных данных или попытку отомстить через реальный мир — вечный бан, независимо от всех остальных факторов.</span></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+    <main class="page" data-page="recipes">
+        <section class="hero hero-compact" id="recipesHero">
+            <div class="hero-glow" aria-hidden="true"></div>
+            <p class="hero-kicker" aria-hidden="true">&gt;book --module brewery<span class="cursor-caret"></span></p>
+            <h1>Книга рецептов<span class="caret-static">_</span></h1>
+            <p class="slogan">Неофициальный справочник BreweryX для CursorMC</p>
+            <p class="subtext">Все известные напитки сервера: ингредиенты, крепость, время варки и выдержка. Составлено по данным плагина — рецепты могут меняться вместе с балансом.</p>
+
+            <div class="stat-strip" id="statStrip" aria-hidden="true"></div>
+        </section>
+
+        <section class="content-section reveal" id="book">
+            <div class="section-head left">
+                <p class="eyebrow">книга_рецептов<span class="blink">_</span></p>
+                <h2 class="section-title">Найдите свой напиток</h2>
+                <p class="section-lede">Ищите по названию или ингредиенту, фильтруйте по категории и сортируйте как удобно.</p>
+            </div>
+
+            <div class="book-controls">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="searchInput" placeholder="Поиск по названию или ингредиенту..." autocomplete="off">
+                </div>
+                <div class="sort-box">
+                    <select id="sortSelect">
+                        <option value="default">По умолчанию</option>
+                        <option value="alcohol-desc">Крепость: сначала выше</option>
+                        <option value="alcohol-asc">Крепость: сначала ниже</option>
+                        <option value="difficulty-desc">Сложность: сначала выше</option>
+                        <option value="difficulty-asc">Сложность: сначала ниже</option>
+                        <option value="name-asc">Название: А–Я</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="news-filters" id="categoryFilters" role="tablist" aria-label="Фильтр по категориям">
+                <button class="news-filter active" data-cat="all" role="tab" aria-selected="true">Все</button>
+            </div>
+
+            <p class="results-count" id="resultsCount" aria-live="polite"></p>
+
+            <div class="recipe-grid" id="recipeGrid">
+                <div class="recipe-skel-grid" id="recipeSkel">
+                    <div class="recipe-skel"></div>
+                    <div class="recipe-skel"></div>
+                    <div class="recipe-skel"></div>
+                    <div class="recipe-skel"></div>
+                    <div class="recipe-skel"></div>
+                    <div class="recipe-skel"></div>
+                </div>
+            </div>
+            <div class="recipe-empty" id="recipeEmpty" hidden>
+                <p>Ничего не найдено. Попробуйте другой запрос или сбросьте фильтр.</p>
+            </div>
+            <div class="recipe-error" id="recipeError" hidden></div>
+        </section>
+
+        <section class="content-section reveal" id="legend">
+            <div class="section-head left">
+                <p class="eyebrow">как_читать<span class="blink">_</span></p>
+                <h2 class="section-title">Как устроена карточка</h2>
+            </div>
+            <div class="grid-blocks grid-blocks-6">
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                    </div>
+                    <h3>Варка</h3>
+                    <p>Сколько минут кипит напиток в котле, прежде чем перейти к следующему шагу.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+                    </div>
+                    <h3>Дистилляция</h3>
+                    <p>Число прогонов через куб. Ноль означает, что напиток не перегоняется.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M8 7h8M8 11h5"/></svg>
+                    </div>
+                    <h3>Выдержка</h3>
+                    <p>Время в бочке в игровых днях. Дольше выдержка — лучше итоговое качество.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/></svg>
+                    </div>
+                    <h3>Крепость</h3>
+                    <p>Процент алкоголя. Отрицательные и нулевые значения — безалкогольные напитки.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.5 6.5L21 9l-5 4.5L17.5 21 12 17.3 6.5 21 8 13.5 3 9l6.5-.5Z"/></svg>
+                    </div>
+                    <h3>Сложность</h3>
+                    <p>Насколько мудрёный рецепт — от простых заготовок до девятиточечных экспериментов.</p>
+                </div>
+                <div class="card feature-card">
+                    <div class="icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12h.01M12 12h.01M16 12h.01"/><path d="M21 12c0 4.5-4 8-9 8-1.3 0-2.5-.2-3.6-.6L3 20l1-4.2C3.4 14.6 3 13.3 3 12c0-4.5 4-8 9-8s9 3.5 9 8Z"/></svg>
+                    </div>
+                    <h3>Отзыв дегустатора</h3>
+                    <p>Цитата — как напиток описывают игроки на лучшей стадии выдержки, в цвете самого зелья.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="content-section reveal" id="recipesContacts">
+            <div class="cta-band">
+                <p class="eyebrow eyebrow-centered">на_связи<span class="blink">_</span></p>
+                <h2>Нашли неточность в рецепте?</h2>
+                <p>Книга рецептов собирается по данным плагина и может отставать от последних правок баланса. Если что-то не сходится — сообщите администрации в Discord.</p>
+                <div class="btn-group">
+                    <a href="#" data-discord target="_blank" rel="noopener" class="btn btn-primary">Наш Discord</a>
+                    <button type="button" class="btn btn-secondary" data-page-link="main">Вернуться на главную</button>
+                </div>
+            </div>
+        </section>
+    </main>
+    <nav class="tab-bar" role="tablist" aria-label="Разделы сайта">
+        <button class="tab-btn active" data-page-link="main" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></svg>
+            <span>Главная</span>
+        </button>
+        <button class="tab-btn" data-page-link="rules" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h9l5 5v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M14 4v5h5"/><path d="M8 13h8M8 17h5"/></svg>
+            <span>Правила</span>
+        </button>
+        <button class="tab-btn" data-page-link="recipes" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M8 7h8M8 11h5"/></svg>
+            <span>Рецепты</span>
+        </button>
+    </nav>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="msg-wrap"><span class="msg title">IP скопирован в буфер обмена!</span><span class="sub" data-toast-sub></span></span>
+    </div>
+
+    <footer>
+        <div class="footer-logo">CursorMC<span class="blink">_</span></div>
+        <p>&copy; 2026 CursorMC. Создано с душой.</p>
+        <div class="footer-links">
+            <a href="#" data-page-link="main">Главная</a>
+            <a href="#" data-page-link="rules">Правила</a>
+            <a href="#" data-page-link="recipes">Рецепты</a>
+            <a href="#" data-discord target="_blank" rel="noopener">Discord</a>
+        </div>
+        <p class="disclaimer">Сервер не связан с Mojang AB. Если вам что-то не нравится - идите нахер.</p>
+    </footer>
+
+    <script src="data/recipes-data.js"></script>
+    <script src="javascript/script.js"></script>
 </body>
 </html>
