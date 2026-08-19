@@ -1,0 +1,8 @@
+name = "cursormc"
+pages_build_output_dir = "."
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cursormc_clicker"
+database_id = "ЗАМЕНИТЕ_НА_ID_ПОСЛЕ_СОЗДАНИЯ_БАЗЫ"

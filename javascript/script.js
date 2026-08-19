@@ -36,19 +36,21 @@ document.addEventListener("DOMContentLoaded", () => {
     safeRun(initServerStatus);
     safeRun(initPages);
     safeRun(initCopyIP);
-    safeRun(initScrollProgress);
     safeRun(initSoundToggle);
     safeRun(initDayNight);
     safeRun(initMagnetic);
     safeRun(initTilt);
     safeRun(initBlock);
+    safeRun(initClickerAuth);
     safeRun(initKonami);
-    safeRun(initSecretLogoClick);
     safeRun(initShortcuts);
     safeRun(initEmberTrail);
-    safeRun(initRulesExplorer);
     safeRun(initCopyProtection);
     safeRun(initRecipesBook);
+    safeRun(initClickerRoadmap);
+    safeRun(initClickerReset);
+    safeRun(updateClickerDisplay);
+    safeRun(initWiki);
 
     safeRun(() => initLoader(() => {
         safeRun(initHeroTyping);
@@ -248,8 +250,11 @@ async function initServerStatus() {
 
     setStatus("loading", "проверка статуса...");
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
     try {
-        const res = await fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(SERVER_IP)}`);
+        const res = await fetch(`https://api.mcsrvstat.us/3/${encodeURIComponent(SERVER_IP)}`, { signal: controller.signal });
         if (!res.ok) throw new Error("bad response");
         const data = await res.json();
 
@@ -261,7 +266,9 @@ async function initServerStatus() {
             setStatus("offline", "сервер сейчас офлайн");
         }
     } catch (e) {
-        setStatus("unknown", "статус недоступен");
+        setStatus("unknown", e.name === "AbortError" ? "статус недоступен (таймаут)" : "статус недоступен");
+    } finally {
+        clearTimeout(timeoutId);
     }
 
     function setStatus(state, text) {
@@ -315,8 +322,8 @@ let toastGen = 0;
 let toastQueue = [];
 let toastBusy = false;
 
-function showToast(message, subtitle = "", variant = "") {
-    toastQueue.push({ message, subtitle, variant });
+function showToast(message, subtitle = "") {
+    toastQueue.push({ message, subtitle });
     if (!toastBusy) processToastQueue();
 }
 
@@ -324,12 +331,12 @@ function processToastQueue() {
     const next = toastQueue.shift();
     if (!next) { toastBusy = false; return; }
     toastBusy = true;
-    runToastAnimation(next.message, next.subtitle, next.variant, () => {
+    runToastAnimation(next.message, next.subtitle, () => {
         setTimeout(processToastQueue, 120);
     });
 }
 
-function runToastAnimation(message, subtitle, variant, onComplete) {
+function runToastAnimation(message, subtitle, onComplete) {
     const toast = document.getElementById("toast");
     if (!toast) return onComplete();
     const titleEl = toast.querySelector(".msg");
@@ -340,7 +347,6 @@ function runToastAnimation(message, subtitle, variant, onComplete) {
     const alive = () => gen === toastGen;
 
     toast.setAttribute("aria-live", "off");
-    toast.classList.toggle("achievement", variant === "achievement");
     titleEl.textContent = "";
     subEl.textContent = "";
     toast.classList.add("show");
@@ -439,12 +445,18 @@ function initPages() {
 
     function showPage(name, opts = {}) {
         let found = false;
+        let wasAlreadyActive = false;
         pages.forEach(p => {
             const match = p.dataset.page === name;
+            if (match && p.classList.contains("active")) wasAlreadyActive = true;
             p.classList.toggle("active", match);
             if (match) found = true;
         });
         if (!found) return;
+
+        if (name === "clicker" && typeof window.cursormcCheckClickerAuth === "function") {
+            window.cursormcCheckClickerAuth();
+        }
 
         document.querySelectorAll(".tab-btn").forEach(btn => {
             const isActive = btn.dataset.pageLink === name;
@@ -457,7 +469,7 @@ function initPages() {
             activePage.querySelectorAll(".reveal:not(.active)").forEach(el => el.classList.add("active"));
         }
 
-        if (!opts.silent) {
+        if (!opts.silent && !wasAlreadyActive) {
             window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
             playClick();
         }
@@ -521,41 +533,6 @@ function initLoader(onDone) {
     step();
 }
 
-function initScrollProgress() {
-    const bar = document.getElementById("scrollProgress");
-    if (!bar) return;
-    let ticking = false;
-    let lastLevel = 0;
-    const checkpoints = [
-        { at: 101, level: 1, msg: "Уровень 1: осмотрелись на месте" },
-        { at: 101, level: 2, msg: "Уровень 2: изучили механики" },
-        { at: 101, level: 3, msg: "Уровень 3: познакомились с командой" },
-        { at: 101, level: 4, msg: "Уровень 4: дошли до конца — пора заходить" }
-    ];
-
-    function update() {
-        const doc = document.documentElement;
-        const max = doc.scrollHeight - doc.clientHeight;
-        const pct = max > 0 ? (doc.scrollTop / max) * 100 : 0;
-        bar.style.width = pct + "%";
-
-        const reached = [...checkpoints].reverse().find(c => pct >= c.at);
-        if (reached && reached.level > lastLevel) {
-            lastLevel = reached.level;
-            playAchievement();
-            showToast(`Ур. ${reached.level}`, reached.msg, "achievement");
-        }
-        ticking = false;
-    }
-    window.addEventListener("scroll", () => {
-        if (!ticking) {
-            requestAnimationFrame(update);
-            ticking = true;
-        }
-    }, { passive: true });
-    update();
-}
-
 function initDayNight() {
     const btns = document.querySelectorAll(".js-daynight-toggle");
     if (!btns.length) return;
@@ -572,7 +549,6 @@ function initDayNight() {
     });
 }
 
-/*↑↑↓↓←→←→*/
 function initKonami() {
     const seq = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
     let pos = 0;
@@ -593,49 +569,7 @@ function initKonami() {
     function activateCheatMode() {
         document.body.classList.add("cheat-mode", "cheat-mode-flash");
         setTimeout(() => document.body.classList.remove("cheat-mode-flash"), 700);
-        playAchievement();
-        showToast("Чит-код активирован", "Радужный блок разблокирован", "achievement");
-        launchConfetti(40);
         setTimeout(() => document.body.classList.remove("cheat-mode"), 8000);
-    }
-}
-
-function initSecretLogoClick() {
-    const logo = document.querySelector(".logo-text");
-    if (!logo) return;
-    let count = 0;
-    let resetTimer;
-
-    logo.addEventListener("click", e => {
-        count++;
-        clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => { count = 0; }, 1500);
-
-        if (count >= 7) {
-            count = 0;
-            e.preventDefault();
-            playAchievement();
-            showToast("Секретный кликер", "Вы нашли пасхалку в логотипе", "achievement");
-            launchConfetti(30);
-        }
-    });
-}
-
-function launchConfetti(count = 30) {
-    if (prefersReducedMotion()) return;
-    const colors = ["#ff9d4d", "#8ee55a", "#5fa8f5", "#f5e05f", "#f55f8e"];
-
-    for (let i = 0; i < count; i++) {
-        const piece = document.createElement("div");
-        piece.className = "confetti-piece";
-        piece.style.left = Math.random() * 100 + "vw";
-        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
-        piece.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
-        const duration = 2.2 + Math.random() * 1.4;
-        piece.style.animationDuration = duration + "s";
-        piece.style.animationDelay = (Math.random() * 0.4) + "s";
-        document.body.appendChild(piece);
-        setTimeout(() => piece.remove(), (duration + 0.5) * 1000);
     }
 }
 
@@ -646,7 +580,7 @@ function getAudioCtx() {
         if (!Ctx) return null;
         audioCtx = new Ctx();
     }
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
 }
 
@@ -681,10 +615,6 @@ function playClick() {
 function playMine() {
     playTone({ freq: 180, duration: 0.14, type: "square", gain: 0.07, glideTo: 60 });
 }
-function playAchievement() {
-    playTone({ freq: 660, duration: 0.13, type: "triangle", gain: 0.06 });
-    playTone({ freq: 880, duration: 0.18, type: "triangle", gain: 0.06, delay: 0.11 });
-}
 
 function initSoundToggle() {
     const btns = document.querySelectorAll(".js-sound-toggle");
@@ -706,26 +636,417 @@ function initSoundToggle() {
 }
 
 const blockTypes = [
-    { key: "grass", label: "Трава", debris: "#7c4f2b" },
-    { key: "dirt", label: "Земля", debris: "#7c4f2b" },
+    { key: "grass", label: "Трава", debris: "#866043" },
+    { key: "dirt", label: "Земля", debris: "#866043" },
     { key: "stone", label: "Камень", debris: "#7c7c7c" },
-    { key: "coal", label: "Угольная руда", debris: "#3a3a3a" },
-    { key: "iron", label: "Железная руда", debris: "#c9a06b" },
-    { key: "diamond", label: "Алмазная руда", debris: "#6be9e0" },
-    { key: "legend", label: "Легендарный блок", debris: "#f5c542" }
+    { key: "coal", label: "Угольная руда", debris: "#100f0f" },
+    { key: "copper", label: "Медная руда", debris: "#b87333" },
+    { key: "iron", label: "Железная руда", debris: "#dcdcdc" },
+    { key: "redstone", label: "Красная руда", debris: "#e93e33" },
+    { key: "gold", label: "Золотая руда", debris: "#f7c948" },
+    { key: "emerald", label: "Изумрудная руда", debris: "#3ddc84" },
+    { key: "diamond", label: "Алмазная руда", debris: "#62ede4" },
+    { key: "legend", label: "Легендарный блок", debris: "#423d3f" },
+    { key: "mythic", label: "Зачарованный незеритовый блок", debris: "#a259ff" }
 ];
 
-const mineEras = [
-    { count: 5, name: "Земля", sub: "Первые блоки в коллекции", blockKey: "dirt" },
-    { count: 10, name: "Камень", sub: "Инструменты стали прочнее", blockKey: "stone" },
-    { count: 25, name: "Уголь", sub: "Пошли первые находки", blockKey: "coal" },
-    { count: 50, name: "Железо", sub: "Настоящий шахтёр", blockKey: "iron" },
-    { count: 100, name: "Алмаз", sub: "Легендарная выдержка", blockKey: "diamond" },
-    { count: 1000, name: "Мазохист", sub: "Тысяча блоков — вы держитесь на одном упорстве", blockKey: "legend" }
+const mineStages = [
+    { count: 8, name: "Земля", sub: "Первые блоки в коллекции", blockKey: "dirt" },
+    { count: 15, name: "Камень", sub: "Инструменты стали прочнее", blockKey: "stone" },
+    { count: 35, name: "Уголь", sub: "Пошли первые находки", blockKey: "coal" },
+    { count: 65, name: "Медь", sub: "Научились обрабатывать медь", blockKey: "copper" },
+    { count: 100, name: "Железо", sub: "Настоящий шахтёр", blockKey: "iron" },
+    { count: 160, name: "Редстоун", sub: "Схемы начинают щёлкать", blockKey: "redstone" },
+    { count: 260, name: "Золото", sub: "Блеск на дне пещеры", blockKey: "gold" },
+    { count: 420, name: "Изумруд", sub: "Такое ищут месяцами", blockKey: "emerald" },
+    { count: 650, name: "Алмаз", sub: "Легендарная выдержка", blockKey: "diamond" },
+    { count: 1200, name: "Мазохист", sub: "Тысяча с лишним блоков — вы держитесь на одном упорстве", blockKey: "legend" },
+    { count: 10000, name: "???", sub: "Никто не знает, сколько кликов до этого блока. Узнаете, когда дойдёте.", blockKey: "mythic", secret: true }
 ];
+
+window.clickerState = {
+    mineCount: 0,
+    stageIndex: 0,
+    currentBlockKey: "grass",
+
+    load() {
+        try {
+            const stored = localStorage.getItem("cursormc_clicker");
+            if (stored) {
+                const data = JSON.parse(stored);
+                this.mineCount = data.mineCount || 0;
+
+                this.stageIndex = data.stageIndex ?? data.eraIndex ?? 0;
+                this.currentBlockKey = data.currentBlockKey || "grass";
+            }
+        } catch (e) {
+            console.error("Failed to load clicker state", e);
+        }
+    },
+
+    save() {
+        try {
+            localStorage.setItem("cursormc_clicker", JSON.stringify({
+                mineCount: this.mineCount,
+                stageIndex: this.stageIndex,
+                currentBlockKey: this.currentBlockKey
+            }));
+        } catch (e) {
+            console.error("Failed to save clicker state", e);
+        }
+    },
+
+    reset() {
+        this.mineCount = 0;
+        this.stageIndex = 0;
+        this.currentBlockKey = "grass";
+        this.save();
+    }
+};
+
+window.clickerState.load();
+
+const CLICKER_PLAYER_KEY = "cursormc_player";
+const CLICKER_API_BASE = "/api";
+const CLICKER_LEADERBOARD_REFRESH_MS = 5000;
+const CLICKER_SCORE_SYNC_MS = 3000;
+
+function getClickerPlayer() {
+    try {
+        const raw = localStorage.getItem(CLICKER_PLAYER_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function setClickerPlayer(player) {
+    try {
+        localStorage.setItem(CLICKER_PLAYER_KEY, JSON.stringify(player));
+    } catch (e) {
+        console.error("Failed to save player", e);
+    }
+}
+
+async function apiRegisterPlayer(name) {
+    let res;
+    try {
+        res = await fetch(`${CLICKER_API_BASE}/register`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name })
+        });
+    } catch (networkErr) {
+        const e = new Error("Нет соединения с сервером");
+        e.offline = true;
+        throw e;
+    }
+
+    if (res.status === 404 || res.status >= 500) {
+        const e = new Error("Бэкенд недоступен");
+        e.offline = true;
+        throw e;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Не удалось зарегистрироваться");
+    return data;
+}
+
+async function apiFetchLeaderboard() {
+    const res = await fetch(`${CLICKER_API_BASE}/leaderboard`, { cache: "no-store" });
+    if (!res.ok) throw new Error("leaderboard request failed");
+    const data = await res.json();
+    return Array.isArray(data.players) ? data.players : [];
+}
+
+function apiPushScoreBeacon(name, token, count) {
+    if (!navigator.sendBeacon) return;
+    const payload = JSON.stringify({ name, token, count });
+    navigator.sendBeacon(`${CLICKER_API_BASE}/score`, new Blob([payload], { type: "application/json" }));
+}
+
+async function apiPushScore(name, token, count) {
+    try {
+        await fetch(`${CLICKER_API_BASE}/score`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, token, count }),
+            keepalive: true
+        });
+    } catch (e) {
+
+    }
+}
+
+function updateClickerPlayerBadge() {
+    const badge = document.getElementById("clickerPlayerBadge");
+    if (!badge) return;
+    const player = getClickerPlayer();
+    if (player && player.name) {
+        badge.hidden = false;
+        badge.textContent = `⛏️ Шахтёр: ${player.name}`;
+    } else {
+        badge.hidden = true;
+    }
+}
+
+let clickerLeaderboardCache = null;
+let clickerBackendOnline = null;
+let clickerLeaderboardFetchedAt = 0;
+let clickerLeaderboardFetching = false;
+let clickerSyncTimer = null;
+let clickerSyncDirty = false;
+
+function paintClickerLeaderboard() {
+    const listEl = document.getElementById("clickerLeaderboardList");
+    const note = document.getElementById("clickerLbSyncNote");
+    if (!listEl) return;
+
+    const player = getClickerPlayer();
+    let entries = clickerLeaderboardCache
+        ? clickerLeaderboardCache.map(p => ({
+            name: p.name,
+            count: p.count,
+            isYou: !!player && p.name.toLowerCase() === player.name.toLowerCase()
+        }))
+        : [];
+
+    if (player) {
+        const mine = entries.find(e => e.isYou);
+        if (mine) {
+            mine.count = Math.max(mine.count, window.clickerState.mineCount);
+        } else {
+            entries.push({ name: player.name, count: window.clickerState.mineCount, isYou: true });
+        }
+    }
+
+    entries.sort((a, b) => b.count - a.count);
+    entries = entries.slice(0, 10);
+
+    if (!entries.length) {
+        listEl.innerHTML = `
+            <li class="leaderboard-row leaderboard-empty">
+                <span class="lb-rank">—</span>
+                <span class="lb-name">Пусто</span>
+                <span class="lb-count">0</span>
+            </li>
+        `;
+    } else {
+        listEl.innerHTML = entries.map((entry, idx) => `
+            <li class="leaderboard-row${entry.isYou ? " is-you" : ""}">
+                <span class="lb-rank">${idx + 1}</span>
+                <span class="lb-name">${escapeHTML(entry.name)}${entry.isYou ? '<span class="lb-you-badge">вы</span>' : ""}</span>
+                <span class="lb-count">${entry.count.toLocaleString("ru-RU")}</span>
+            </li>
+        `).join("");
+    }
+
+    if (note) note.hidden = clickerBackendOnline !== false;
+}
+
+async function refreshClickerLeaderboardCache(force = false) {
+    if (clickerLeaderboardFetching) return;
+    const now = Date.now();
+    if (!force && now - clickerLeaderboardFetchedAt < CLICKER_LEADERBOARD_REFRESH_MS) return;
+
+    clickerLeaderboardFetching = true;
+    try {
+        clickerLeaderboardCache = await apiFetchLeaderboard();
+        clickerLeaderboardFetchedAt = now;
+        clickerBackendOnline = true;
+    } catch (e) {
+        clickerBackendOnline = false;
+
+    } finally {
+        clickerLeaderboardFetching = false;
+        paintClickerLeaderboard();
+    }
+}
+
+function renderClickerLeaderboard() {
+    paintClickerLeaderboard();
+    refreshClickerLeaderboardCache();
+}
+
+function scheduleClickerScoreSync() {
+    const player = getClickerPlayer();
+    if (!player || !player.token) return;
+    clickerSyncDirty = true;
+    if (clickerSyncTimer) return;
+    clickerSyncTimer = setTimeout(() => {
+        clickerSyncTimer = null;
+        flushClickerScoreSync();
+    }, CLICKER_SCORE_SYNC_MS);
+}
+
+function flushClickerScoreSync() {
+    if (!clickerSyncDirty) return;
+    const player = getClickerPlayer();
+    if (!player || !player.token) return;
+    clickerSyncDirty = false;
+    apiPushScore(player.name, player.token, window.clickerState.mineCount);
+}
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden") return;
+    const player = getClickerPlayer();
+    if (player && player.token) apiPushScoreBeacon(player.name, player.token, window.clickerState.mineCount);
+});
+window.addEventListener("pagehide", () => {
+    const player = getClickerPlayer();
+    if (player && player.token) apiPushScoreBeacon(player.name, player.token, window.clickerState.mineCount);
+});
+
+function initClickerAuth() {
+    const modal = document.getElementById("clickerLoginModal");
+    const form = document.getElementById("clickerLoginForm");
+    const input = document.getElementById("clickerLoginInput");
+    const errorEl = document.getElementById("clickerLoginError");
+    const submitBtn = form ? form.querySelector("button[type=submit]") : null;
+    if (!modal || !form || !input || !errorEl) return;
+
+    function openModal() {
+        modal.hidden = false;
+        document.body.classList.add("modal-open");
+        requestAnimationFrame(() => modal.classList.add("show"));
+        setTimeout(() => input.focus(), 150);
+    }
+
+    function closeModal() {
+        modal.classList.remove("show");
+        document.body.classList.remove("modal-open");
+        setTimeout(() => { modal.hidden = true; }, 250);
+    }
+
+    form.addEventListener("submit", async e => {
+        e.preventDefault();
+        const raw = input.value.trim();
+        errorEl.textContent = "";
+
+        if (raw.length < 3 || raw.length > 16) {
+            errorEl.textContent = "Ник должен быть от 3 до 16 символов.";
+            return;
+        }
+        if (!/^[a-zA-Zа-яёА-ЯЁ0-9_]+$/.test(raw)) {
+            errorEl.textContent = "Только буквы, цифры и подчёркивание.";
+            return;
+        }
+
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Входим..."; }
+
+        let player;
+        try {
+            const data = await apiRegisterPlayer(raw);
+            player = { name: data.name, token: data.token };
+        } catch (err) {
+            if (err.offline) {
+
+                player = { name: raw, token: null, offline: true };
+            } else {
+                errorEl.textContent = err.message;
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Войти в шахту"; }
+                return;
+            }
+        }
+
+        setClickerPlayer(player);
+        closeModal();
+        playClick();
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "Войти в шахту"; }
+
+        updateClickerPlayerBadge();
+        clickerLeaderboardFetchedAt = 0;
+        renderClickerLeaderboard();
+    });
+
+    window.cursormcCheckClickerAuth = function () {
+        if (!getClickerPlayer()) openModal();
+    };
+
+    updateClickerPlayerBadge();
+}
 
 function getBlockType(key) {
     return blockTypes.find(t => t.key === key) || blockTypes[0];
+}
+
+function updateClickerDisplay() {
+    const statStrip = document.getElementById("clickerStatStrip");
+    if (!statStrip) return;
+
+    const state = window.clickerState;
+    const nextStage = state.stageIndex < mineStages.length ? mineStages[state.stageIndex] : null;
+
+    const isSecret = nextStage && nextStage.secret;
+    const remainingText = !nextStage ? "готово!" : isSecret ? "???" : (nextStage.count - state.mineCount);
+    const progressText = !nextStage ? "100%" : isSecret ? "???" : `${Math.min(100, Math.round((state.mineCount / nextStage.count) * 100))}%`;
+
+    statStrip.innerHTML = `
+        <span class="stat-chip">⚒️ Добыто блоков: <b>${state.mineCount}</b></span>
+        <span class="stat-chip">🎯 До следующего этапа: <b>${remainingText}</b></span>
+        <span class="stat-chip">📊 Прогресс: <b>${progressText}</b></span>
+    `;
+    renderClickerLeaderboard();
+    scheduleClickerScoreSync();
+}
+
+function initClickerRoadmap() {
+    const grid = document.getElementById("clickerStageGrid");
+    if (!grid) return;
+
+    const state = window.clickerState;
+    grid.innerHTML = "";
+
+    mineStages.forEach((stage, idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const isUnlocked = state.stageIndex > idx;
+        const isCurrent = state.stageIndex === idx && state.mineCount >= stage.count;
+
+        if (!isUnlocked && state.stageIndex <= idx) {
+            card.classList.add("disabled");
+        }
+        if (isCurrent) {
+
+            card.classList.add("card-stage-ready");
+        }
+
+        card.innerHTML = `
+            <div class="icon" aria-hidden="true" style="background: ${isUnlocked ? 'var(--ember-soft)' : 'var(--surface-2)'}; color: ${isUnlocked ? 'var(--ember)' : 'var(--text-faint)'};">
+                <span style="font-size: 1.2rem;">${isUnlocked ? '✓' : (stage.secret ? '?' : `${stage.count}`)}</span>
+            </div>
+            <h3 style="color: ${isUnlocked ? 'var(--text)' : 'var(--text-faint)'};">${stage.name}</h3>
+            <p style="color: ${isUnlocked ? 'var(--text-muted)' : 'var(--text-faint)'};">${stage.sub}</p>
+            ${!isUnlocked && state.stageIndex === idx && !stage.secret ? `<p style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--ember); margin-top: 8px;">Осталось: ${stage.count - state.mineCount}</p>` : ''}
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function initClickerReset() {
+    const resetBtn = document.getElementById("clickerResetBtn");
+    if (!resetBtn) return;
+
+    resetBtn.addEventListener("click", () => {
+        if (confirm("Вы уверены? Весь прогресс будет потерян.")) {
+            window.clickerState.reset();
+
+            const block = document.getElementById("mcBlock");
+            const stageLabel = document.getElementById("mcStageLabel");
+            if (block) {
+                block.className = "mc-block";
+                block.classList.remove("no-transition");
+            }
+            if (stageLabel) {
+                stageLabel.classList.remove("show");
+            }
+
+            updateClickerDisplay();
+            initClickerRoadmap();
+            playClick();
+            showToast("Прогресс сброшен", "С чистого листа");
+        }
+    });
 }
 
 function warmUpBlockStyles() {
@@ -755,10 +1076,9 @@ function initBlock() {
     let lastX = 0, lastY = 0;
     let velX = 0, velY = 0;
     let autoSpin = !prefersReducedMotion();
-    let mineCount = 0;
-    let currentBlockKey = "grass";
-    let eraIndex = 0;
-    const eraLabel = document.getElementById("mcEraLabel");
+    const stageLabel = document.getElementById("mcStageLabel");
+
+    const state = window.clickerState;
 
     function applyRotation(withTransition) {
         block.classList.toggle("no-transition", !withTransition);
@@ -823,43 +1143,49 @@ function initBlock() {
     function applyBlockSkin(key) {
         blockTypes.forEach(t => block.classList.remove(`block-type-${t.key}`));
         if (key !== "grass") block.classList.add(`block-type-${key}`);
-        currentBlockKey = key;
+        state.currentBlockKey = key;
         void block.offsetWidth;
     }
 
-    function checkEra() {
-        if (eraIndex >= mineEras.length) return;
-        const next = mineEras[eraIndex];
-        if (mineCount < next.count) return;
-        eraIndex++;
+    function checkStage() {
 
-        applyBlockSkin(next.blockKey);
-
-        if (eraLabel) {
-            eraLabel.textContent = `Эпоха: ${next.name}`;
-            eraLabel.classList.add("show");
+        const crossed = [];
+        while (state.stageIndex < mineStages.length && state.mineCount >= mineStages[state.stageIndex].count) {
+            crossed.push(mineStages[state.stageIndex]);
+            state.stageIndex++;
         }
-        setTimeout(() => {
-            playAchievement();
-            showToast(`Эпоха открыта: ${next.name}`, next.sub, "achievement");
-            launchConfetti(next.count >= 50 ? 40 : 24);
-        }, 700);
+        if (!crossed.length) return;
+
+        const last = crossed[crossed.length - 1];
+        applyBlockSkin(last.blockKey);
+
+        if (stageLabel) {
+            stageLabel.textContent = `Этап: ${last.name}`;
+            stageLabel.classList.add("show");
+        }
+        initClickerRoadmap();
     }
 
     function mine() {
-        if (block.classList.contains("mining")) return;
         playMine();
-        block.classList.remove("respawn");
+        block.classList.remove("mining");
+        void block.offsetWidth;
         block.classList.add("mining");
-        spawnDebris(getBlockType(currentBlockKey).debris);
-        mineCount++;
+        spawnDebris(getBlockType(state.currentBlockKey).debris);
+        state.mineCount++;
+        checkStage();
+        state.save();
+        updateClickerDisplay();
+    }
 
-        setTimeout(() => {
-            block.classList.remove("mining");
-            checkEra();
-            block.classList.add("respawn");
-            setTimeout(() => block.classList.remove("respawn"), 500);
-        }, 400);
+    applyBlockSkin(state.currentBlockKey);
+
+    if (state.stageIndex > 0 && state.stageIndex <= mineStages.length) {
+        const stage = mineStages[state.stageIndex - 1];
+        if (stageLabel) {
+            stageLabel.textContent = `Этап: ${stage.name}`;
+            stageLabel.classList.add("show");
+        }
     }
 
     applyRotation(false);
@@ -957,25 +1283,6 @@ function initEmberTrail() {
         document.body.appendChild(spark);
         setTimeout(() => spark.remove(), 800);
     }, { passive: true });
-}
-
-function initRulesExplorer() {
-    const links = document.querySelectorAll(".rules-jump a");
-    if (!links.length) return;
-    const visited = new Set();
-    let unlocked = false;
-
-    links.forEach(link => {
-        link.addEventListener("click", () => {
-            visited.add(link.getAttribute("href"));
-            if (!unlocked && visited.size >= links.length) {
-                unlocked = true;
-                playAchievement();
-                showToast("Знаток правил", "Изучены все разделы свода", "achievement");
-                launchConfetti(24);
-            }
-        });
-    });
 }
 
 const newsItems = [
@@ -1097,6 +1404,210 @@ function initFrameBuster() {
     }
 }
 
+const wikiArticles = [
+
+    {
+        category: "mechanics",
+        title: "/me — Действие",
+
+        keyword: "me action roleplay",
+        content: "Команда для описания своих действий от третьего лица. Например: <code>/me зевает и потягивается</code> покажет всем, что ваш персонаж именно это делает. Используйте для создания атмосферы."
+    },
+    {
+        category: "mechanics",
+        title: "/do — Результат",
+        keyword: "do result roleplay",
+        content: "Команда для описания результата действия. Например: <code>/do Дверь скрипнула и медленно открылась</code>. Используйте, когда хотите показать последствия события."
+    },
+    {
+        category: "mechanics",
+        title: "OOC (Out of Character)",
+        keyword: "ooc out character discuss",
+        content: "Общение вне игровой роли. Если вам нужно что-то обсудить не в контексте персонажа, оборните текст двойными скобками: <code>((сообщение))</code> или используйте Discord."
+    },
+    {
+        category: "mechanics",
+        title: "IC (In Character)",
+        keyword: "ic character roleplay",
+        content: "Всё общение внутри игры считается IC — от лица персонажа. Старайтесь не смешивать IC и OOC, чтобы не ломать атмосферу игры."
+    },
+
+    {
+        category: "terms",
+        title: "CK (Character Kill)",
+        keyword: "ck character kill death final",
+        content: "Окончательная смерть персонажа. После CK данный персонаж исчезает из мира лора. Обычно проводится после серьёзного RP конфликта с согласия игроков."
+    },
+    {
+        category: "terms",
+        title: "PG (Powergaming)",
+        keyword: "pg powergaming exploit unfair",
+        content: "Попытка получить преимущество путём использования явных лазеек в механике. Запрещено. Например, использовать серверные баги для получения предметов или избежать наказания."
+    },
+    {
+        category: "terms",
+        title: "MG (Metagaming)",
+        keyword: "mg metagaming knowledge unfair",
+        content: "Использование информации, которой ваш персонаж не может знать. Например, узнав информацию в Discord, использовать её в игре. Запрещено."
+    },
+    {
+        category: "terms",
+        title: "VDM (Vehicle DeathMatch)",
+        keyword: "vdm vehicle deathmatch attack",
+        content: "Атака машиной для убийства без RP причины. Запрещено на сервере. Всё использование транспорта должно иметь RP обоснование."
+    },
+
+    {
+        category: "lore",
+        title: "Сервер CursorMC",
+        keyword: "cursor server description",
+        content: "Авторский минекрафт сервер с уникальным лором, кастомными механиками и строгими RP правилами. Мир живёт и меняется вместе с игроками — ваши выборы влияют на историю."
+    },
+    {
+        category: "lore",
+        title: "Экономика сервера",
+        keyword: "economy money trade system",
+        content: "Экономика базируется на BreweryX напитках и кастомных ресурсах. Цены устанавливаются игроками на рынке. Admin вмешивается только при инфляции."
+    },
+    {
+        category: "lore",
+        title: "Аномалии на сервере",
+        keyword: "anomaly mysterious strange",
+        content: "На сервере существуют странные явления и аномалии, которые появляются случайно. Они часто приносят редкие ресурсы, но опасны. Исследуйте на свой риск."
+    }
+];
+
+const WIKI_CATEGORIES = {
+    all: "Все статьи",
+    mechanics: "Механики RP",
+    terms: "Термины",
+    lore: "Лор и мир"
+};
+
+const WIKI_CATEGORY_COLORS = {
+    mechanics: "#ff6b6b",
+    terms: "#4ecdc4",
+    lore: "#ffd93d"
+};
+
+function initWiki() {
+    const searchInput = document.getElementById("wikiSearchInput");
+    const filterContainer = document.getElementById("wikiCategoryFilters");
+    const listEl = document.getElementById("wikiList");
+    const contentEl = document.getElementById("wikiContent");
+    const emptyEl = document.getElementById("wikiEmpty");
+    const resultsCount = document.getElementById("wikiResultsCount");
+    const pageCountEl = document.getElementById("wikiPageCount");
+
+    if (!searchInput || !filterContainer || !listEl || !contentEl) return;
+
+    let activeCategory = "all";
+    let activeArticle = wikiArticles[0] || null;
+
+    filterContainer.innerHTML = '';
+    Object.entries(WIKI_CATEGORIES).forEach(([key, label]) => {
+        const btn = document.createElement("button");
+        btn.className = key === "all" ? "news-filter active" : "news-filter";
+        btn.dataset.cat = key;
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", key === "all");
+        btn.textContent = label;
+        filterContainer.appendChild(btn);
+
+        btn.addEventListener("click", () => {
+            activeCategory = key;
+            filterContainer.querySelectorAll(".news-filter").forEach(b => {
+                b.classList.toggle("active", b === btn);
+                b.setAttribute("aria-selected", b === btn ? "true" : "false");
+            });
+            applyWikiFilters();
+            playClick();
+        });
+    });
+
+    function renderWikiContent(article) {
+        if (!article) {
+            contentEl.innerHTML = `
+                <div class="gh-empty-state">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15Z"/></svg>
+                    <p>Ничего не найдено. Попробуйте другой запрос или сбросьте фильтр.</p>
+                </div>
+            `;
+            return;
+        }
+        contentEl.innerHTML = `
+            <div class="gh-content-head">
+                <p class="gh-breadcrumb">wiki / ${WIKI_CATEGORIES[article.category]}</p>
+                <h3 class="gh-content-title">${escapeHTML(article.title)}</h3>
+                <div class="gh-content-meta">
+                    <span class="gh-tag" style="border-color: ${WIKI_CATEGORY_COLORS[article.category]}44; color: ${WIKI_CATEGORY_COLORS[article.category]};">
+                        <span class="gh-dot" style="background: ${WIKI_CATEGORY_COLORS[article.category]};"></span>
+                        ${WIKI_CATEGORIES[article.category]}
+                    </span>
+                </div>
+            </div>
+            <div class="gh-content-body">${article.content}</div>
+        `;
+    }
+
+    function renderWikiList(articles) {
+        listEl.innerHTML = "";
+        if (!articles.length) {
+            emptyEl.hidden = false;
+            activeArticle = null;
+            renderWikiContent(null);
+        } else {
+            emptyEl.hidden = true;
+            if (!activeArticle || !articles.includes(activeArticle)) {
+                activeArticle = articles[0];
+            }
+            articles.forEach(article => {
+                const link = document.createElement("button");
+                link.type = "button";
+                link.className = "gh-page-link" + (article === activeArticle ? " active" : "");
+                link.innerHTML = `
+                    <span class="gh-dot" style="background: ${WIKI_CATEGORY_COLORS[article.category]};"></span>
+                    <span class="gh-page-link-text">${escapeHTML(article.title)}</span>
+                `;
+                link.addEventListener("click", () => {
+                    activeArticle = article;
+                    listEl.querySelectorAll(".gh-page-link").forEach(el => el.classList.remove("active"));
+                    link.classList.add("active");
+                    renderWikiContent(article);
+                    playClick();
+                });
+                listEl.appendChild(link);
+            });
+            renderWikiContent(activeArticle);
+        }
+        if (pageCountEl) pageCountEl.textContent = articles.length;
+        resultsCount.textContent = `Показано: ${articles.length} из ${wikiArticles.length}`;
+    }
+
+    function applyWikiFilters() {
+        const query = (searchInput.value || "").trim().toLowerCase();
+        let filtered = wikiArticles;
+
+        if (activeCategory !== "all") {
+            filtered = filtered.filter(a => a.category === activeCategory);
+        }
+
+        if (query) {
+            filtered = filtered.filter(a =>
+                a.title.toLowerCase().includes(query) ||
+                a.keyword.toLowerCase().includes(query) ||
+                a.content.toLowerCase().includes(query)
+            );
+        }
+
+        renderWikiList(filtered);
+    }
+
+    searchInput.addEventListener("input", applyWikiFilters);
+
+    renderWikiList(wikiArticles);
+}
+
 function initRecipesBook() {
     const grid = document.getElementById("recipeGrid");
     if (!grid) return;
@@ -1133,7 +1644,11 @@ function initRecipesBook() {
     }
 
     function formatIngredient(ing) {
-        const [item, count] = String(ing).split("/");
+
+        const str = String(ing);
+        const idx = str.lastIndexOf("/");
+        const item = idx === -1 ? str : str.slice(0, idx);
+        const count = idx === -1 ? "" : str.slice(idx + 1);
         const nice = item.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
         return { name: nice, count: count || "1" };
     }
@@ -1214,17 +1729,17 @@ function initRecipesBook() {
             <div class="recipe-body">
                 <div class="recipe-heading">
                     <div>
-                        <div class="recipe-name">${tiers.best}</div>
-                        ${tiers.worst !== tiers.best ? `<div class="recipe-base-name">на старте: ${tiers.worst}</div>` : ""}
+                        <div class="recipe-name">${escapeHTML(tiers.best)}</div>
+                        ${tiers.worst !== tiers.best ? `<div class="recipe-base-name">на старте: ${escapeHTML(tiers.worst)}</div>` : ""}
                     </div>
-                    <span class="recipe-tag">${CATEGORY_LABELS[r._category] || "Особое"}</span>
+                    <span class="recipe-tag">${escapeHTML(CATEGORY_LABELS[r._category] || "Особое")}</span>
                 </div>
-                ${lore ? `<p class="recipe-lore">«${lore}»</p>` : ""}
+                ${lore ? `<p class="recipe-lore">«${escapeHTML(lore)}»</p>` : ""}
                 <div class="recipe-stats">
-                    <div class="recipe-stat"><span>⏳ Варка</span><b>${r.cookingtime || 0} мин</b></div>
-                    <div class="recipe-stat"><span>🍷 Крепость</span><b>${alcohol}%</b></div>
-                    <div class="recipe-stat"><span>⚗️ Дистилляция</span><b>${r.distillruns || 0}</b></div>
-                    <div class="recipe-stat"><span>📦 Выдержка</span><b>${r.age || 0} дн.</b></div>
+                    <div class="recipe-stat"><span>⏳ Варка</span><b>${escapeHTML(String(r.cookingtime || 0))} мин</b></div>
+                    <div class="recipe-stat"><span>🍷 Крепость</span><b>${escapeHTML(String(alcohol))}%</b></div>
+                    <div class="recipe-stat"><span>⚗️ Дистилляция</span><b>${escapeHTML(String(r.distillruns || 0))}</b></div>
+                    <div class="recipe-stat"><span>📦 Выдержка</span><b>${escapeHTML(String(r.age || 0))} дн.</b></div>
                 </div>
                 <div class="recipe-stat" style="grid-column: 1 / -1;">
                     <span>⭐ Сложность</span>
@@ -1233,10 +1748,10 @@ function initRecipesBook() {
                 <div class="recipe-ingredients">
                     <h4>Ингредиенты</h4>
                     <ul class="recipe-ing-list">
-                        ${ingredients.map(i => `<li><span>${i.name}</span><b>×${i.count}</b></li>`).join("")}
+                        ${ingredients.map(i => `<li><span>${escapeHTML(i.name)}</span><b>×${escapeHTML(String(i.count))}</b></li>`).join("")}
                     </ul>
                 </div>
-                ${effects.length ? `<div class="recipe-effects">${effects.map(e => `<span class="recipe-effect">${e}</span>`).join("")}</div>` : ""}
+                ${effects.length ? `<div class="recipe-effects">${effects.map(e => `<span class="recipe-effect">${escapeHTML(e)}</span>`).join("")}</div>` : ""}
             </div>
         `;
         return card;
